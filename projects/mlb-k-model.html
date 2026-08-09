@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLB Strikeout Prediction System — Timothy Metcalf</title>
+<link rel="stylesheet" href="../_shared/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../index.html">← Portfolio index</a>
+  <div class="article-head">
+    <div class="kicker">Project 02 — Statistical modeling</div>
+    <h1>MLB Strikeout Prediction System</h1>
+    <div class="meta"><span>Python / FastAPI / React / TypeScript</span><span>Built Jul 2026</span><span>Active</span></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="n">274</div><div class="l">tests passing</div></div>
+    <div class="stat"><div class="n">4,500+</div><div class="l">validation samples</div></div>
+    <div class="stat"><div class="n">16</div><div class="l">API endpoints</div></div>
+    <div class="stat"><div class="n">2</div><div class="l">seasons validated</div></div>
+  </div>
+
+  <div class="prose">
+    <p>A statistical model that projects an MLB pitcher's strikeout distribution for a given start, sized against a market line, and — when the numbers clear a validation bar — places a risk-managed order automatically. It grew from a single prop-betting tool into four live strategies plus a full review dashboard.</p>
+
+    <h2>The model</h2>
+    <p>Strikeout counts are projected with a beta-binomial distribution rather than a plain binomial one, mixed over an uncertain batters-faced count — this captures real variance in a pitcher's outing length that a simpler model misses. Calibration is validated against two full real seasons (n=4,500+ per season), not backtested on the same data it was fit to.</p>
+
+    <h2>Risk management</h2>
+    <p>Position sizing runs through a six-stage pipeline: base Kelly fraction, a fee gate tuned to the market's actual fee schedule, a confidence multiplier stack, a same-strategy correlation cap, a drawdown throttle, and hard liquidity/stake ceilings — every stage logged to an audit trace. A global kill switch gates all live order placement in one place, verified as the only code path that can ever submit a real order.</p>
+
+    <h2>Honest state</h2>
+    <p>274 automated tests pass, covering the projection math, the sizing pipeline, and the grading/calibration logic. Real orders have been placed against a live market through this system's own automated execution — this is a system that was actually exercised with real capital and real consequences, not just backtested in isolation, which is a meaningfully different (and more demanding) engineering bar to clear than a paper-only project.</p>
+  </div>
+</div>
+</body>
+</html>

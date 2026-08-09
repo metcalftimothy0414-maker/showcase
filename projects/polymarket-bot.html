@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polymarket Trading Bot — Timothy Metcalf</title>
+<link rel="stylesheet" href="../_shared/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../index.html">← Portfolio index</a>
+  <div class="article-head">
+    <div class="kicker">Project 06 — Research harness</div>
+    <h1>Polymarket Trading Bot</h1>
+    <div class="meta"><span>Python / FastAPI</span><span>Built Jul 2026</span></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="n">106</div><div class="l">tests</div></div>
+    <div class="stat"><div class="n">4</div><div class="l">strategies</div></div>
+    <div class="stat"><div class="n">3</div><div class="l">venues wired</div></div>
+  </div>
+
+  <div class="prose">
+    <p>A research harness for evaluating prediction-market trading strategies: it streams live order-book data from Polymarket, Kalshi, and a sportsbook odds API, runs four independent strategies against it, and grades each one with statistically honest kill criteria before any of it is trusted.</p>
+
+    <h2>The part that took real thought</h2>
+    <p>Matching the same event across venues sounds trivial until venues phrase team names inconsistently — "Lakers vs. Celtics" versus "Los Angeles Lakers." An overlap-coefficient matcher (chosen deliberately over the more common Jaccard similarity, which fails on that exact asymmetry) proposes candidate pairs, and a human-in-the-loop review step is the real precision backstop before any pair is trade-eligible.</p>
+
+    <h2>Grading, done honestly</h2>
+    <p>Strategy evaluation uses a Wald z-test comparing realized win rate against the average entry price — not against 50%, since "win 55% of the time buying at 55 cents" is zero edge. Kill criteria only fire once a minimum sample size is reached, specifically to avoid declaring a strategy dead (or alive) on noise.</p>
+
+    <h2>Honest state</h2>
+    <p>106 tests, a real fill simulator that waits for a later order-book snapshot than the one that triggered a signal (avoiding the classic same-tick backtest bug), and a dashboard with no authentication by design for local-only use. It's a paper-trading research tool, not a system that has been proven against live capital yet — that's the deliberate next gate, not a gap that was missed.</p>
+  </div>
+</div>
+</body>
+</html>

@@ -4,43 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neural Network Visualizer</title>
-<link rel="stylesheet" href="../_shared/tokens.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;0,700;1,500&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  .wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
-  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; letter-spacing: .01em; }
-  header p { color: var(--c-foam); font-size: 13.5px; max-width: 640px; line-height: 1.55; margin: 0 0 var(--space-5); }
+  :root {
+    --paper: #F3EEE0; --paper2: #ECE4CE; --ink: #211C13; --ink-soft: #5B5340;
+    --rule: #C9BE9C; --rule-strong: #8A7F5D;
+    --red: #A23B2E; --green: #2F6B4F;
+    --font-display: 'Spectral', Georgia, 'Times New Roman', serif;
+    --font-mono: 'Courier Prime', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--paper); color: var(--ink); font-family: var(--font-display); margin: 0; background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, #00000006 28px); }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 44px 24px 70px; }
+  header h1 { font-family: var(--font-display); font-weight: 700; font-size: 32px; margin: 0 0 4px; }
+  header .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; color: var(--ink-soft); text-transform: uppercase; margin-bottom: 6px; }
+  header p { color: var(--ink-soft); font-size: 14px; max-width: 640px; line-height: 1.6; margin: 0 0 30px; font-style: italic; }
 
-  .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: flex-end; margin-bottom: var(--space-5); }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; margin-bottom: 26px; padding-bottom: 18px; border-bottom: 1px solid var(--rule-strong); }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--c-mute); text-transform: uppercase; }
-  select, input[type=range] { accent-color: var(--c-cyan); }
-  select { background: var(--c-raise); color: var(--c-ink); border: 1px solid var(--c-hair2); border-radius: var(--radius-md); padding: 5px 8px; font-family: var(--font-mono); font-size: 12px; }
+  .field label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; color: var(--ink-soft); text-transform: uppercase; }
+  select, input[type=range] { accent-color: var(--red); }
+  select { background: var(--paper2); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: 0; padding: 5px 8px; font-family: var(--font-mono); font-size: 12px; }
   input[type=range] { width: 130px; }
+  button.btn, .stepper button, .runbar button { font-family: var(--font-mono); font-size: 11px; padding: 5px 10px; border: 1px solid var(--rule-strong); background: var(--paper2); color: var(--ink); cursor: pointer; border-radius: 0; }
+  button.btn:hover, .stepper button:hover, .runbar button:hover { background: var(--ink); color: var(--paper); }
+  button.btn.active, .runbar button.active { background: var(--ink); color: var(--paper); }
   .stepper { display: flex; align-items: center; gap: 6px; }
-  .stepper button { width: 24px; height: 24px; border-radius: var(--radius-sm); }
+  .stepper button { width: 24px; height: 24px; padding: 0; }
   .stepper .val { font-family: var(--font-mono); font-size: 13px; width: 18px; text-align: center; }
   .runbar { display: flex; gap: 6px; margin-left: auto; }
   .runbar button { min-width: 64px; }
 
-  .stats { display: flex; gap: var(--space-5); margin-bottom: var(--space-4); font-family: var(--font-mono); font-size: 12px; color: var(--c-foam); flex-wrap: wrap; }
-  .stats b { color: var(--c-ink); }
+  .stats { display: flex; gap: 24px; margin-bottom: 20px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); flex-wrap: wrap; }
+  .stats b { color: var(--ink); }
 
-  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-4); }
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-  canvas { display: block; width: 100%; border-radius: var(--radius-md); }
-  #boundary { background: var(--c-raise); cursor: default; }
-  #network { background: var(--c-raise); }
-  #loss { background: var(--c-raise); margin-top: var(--space-4); height: 160px; }
-  .panel h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--c-cyan-dim); text-transform: uppercase; margin: 0 0 var(--space-2); }
-  footer { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+  canvas { display: block; width: 100%; }
+  #boundary, #network { background: var(--paper2); border: 1px solid var(--rule-strong); cursor: default; }
+  #loss { background: var(--paper2); border: 1px solid var(--rule-strong); margin-top: 18px; height: 160px; }
+  .panel h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; color: var(--ink-soft); text-transform: uppercase; margin: 0 0 8px; }
+  footer { margin-top: 30px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.7; border-top: 1px solid var(--rule); padding-top: 16px; }
+  footer code { font-family: var(--font-mono); background: var(--paper2); padding: 1px 4px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="section-title-eyebrow">Showcase · hand-rolled ML</div>
+    <div class="eyebrow">Fig. 1 — hand-rolled ML</div>
     <h1>Neural Network Visualizer</h1>
     <p>A fully-connected network trained live in the browser with backpropagation implemented from scratch — no TensorFlow.js, no ML library, just matrix math. Watch the decision boundary form as gradient descent runs.</p>
   </header>
@@ -271,7 +283,7 @@ function fitCanvas(cv){
   return { w: rect.width, h: cssH };
 }
 
-const CLASS0 = '#C1573B', CLASS1 = '#4FBE7A'; // coral vs cyan, matches shared tokens
+const CLASS0 = '#A23B2E', CLASS1 = '#2F6B4F'; // red ink vs green ink
 
 function lerpColor(hexA, hexB, t){
   const a = parseInt(hexA.slice(1),16), b = parseInt(hexB.slice(1),16);
@@ -309,7 +321,7 @@ function drawBoundary(){
     bctx.beginPath();
     bctx.arc(px,py,4,0,Math.PI*2);
     bctx.fillStyle = p.label ? CLASS1 : CLASS0;
-    bctx.strokeStyle = '#070F0B';
+    bctx.strokeStyle = '#211C13';
     bctx.lineWidth = 1;
     bctx.fill(); bctx.stroke();
   }
@@ -336,7 +348,7 @@ function drawNetwork(){
         nctx.beginPath();
         nctx.moveTo(a.x,a.y); nctx.lineTo(b.x,b.y);
         const mag = Math.min(1, Math.abs(wgt)/2.5);
-        nctx.strokeStyle = wgt>=0 ? `rgba(84,214,220,${0.15+mag*0.75})` : `rgba(255,110,92,${0.15+mag*0.75})`;
+        nctx.strokeStyle = wgt>=0 ? `rgba(47,107,79,${0.15+mag*0.75})` : `rgba(162,59,46,${0.15+mag*0.75})`;
         nctx.lineWidth = 0.5 + mag*2.2;
         nctx.stroke();
       }
@@ -347,8 +359,8 @@ function drawNetwork(){
     for (const p of nodePos[l]){
       nctx.beginPath();
       nctx.arc(p.x,p.y,7,0,Math.PI*2);
-      nctx.fillStyle = '#0F211A';
-      nctx.strokeStyle = l===0 ? '#E8B94A' : (l===nodePos.length-1 ? '#E8B94A' : '#4FBE7A');
+      nctx.fillStyle = '#ECE4CE';
+      nctx.strokeStyle = l===0 ? '#5B5340' : (l===nodePos.length-1 ? '#A23B2E' : '#2F6B4F');
       nctx.lineWidth = 1.6;
       nctx.fill(); nctx.stroke();
     }
@@ -362,7 +374,7 @@ function drawLoss(){
   const pad = 24;
   const maxLoss = Math.max(0.05, ...lossHistory.slice(-300));
   const recent = lossHistory.slice(-300);
-  lctx.strokeStyle = '#2C5A43'; lctx.lineWidth=1;
+  lctx.strokeStyle = '#C9BE9C'; lctx.lineWidth=1;
   for (let g=0; g<=4; g++){
     const y = pad + (h-2*pad)*g/4;
     lctx.beginPath(); lctx.moveTo(pad,y); lctx.lineTo(w-pad,y); lctx.stroke();
@@ -373,7 +385,7 @@ function drawLoss(){
     const y = pad + (h-2*pad)*(1 - v/maxLoss);
     if (i===0) lctx.moveTo(x,y); else lctx.lineTo(x,y);
   });
-  lctx.strokeStyle = '#4FBE7A'; lctx.lineWidth=1.8; lctx.stroke();
+  lctx.strokeStyle = '#211C13'; lctx.lineWidth=1.8; lctx.stroke();
 }
 
 function updateStats(res){

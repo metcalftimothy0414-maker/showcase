@@ -4,45 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Probability Calibration Explorer</title>
-<link rel="stylesheet" href="../_shared/tokens.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Source+Sans+3:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  .wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
-  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; }
-  header p { color: var(--c-foam); font-size: 13.5px; max-width: 680px; line-height: 1.55; margin: 0 0 var(--space-5); }
+  :root {
+    --page: #F7F5EF; --card: #FFFFFF; --ink: #1B1B18; --ink-soft: #5D5A4E;
+    --rule: #E3DFD1;
+    --rust: #B5502F; --teal: #2A5C63; --sand: #C9A227;
+    --font-head: 'Newsreader', Georgia, serif;
+    --font-body: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--page); color: var(--ink); font-family: var(--font-body); margin: 0; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 48px 24px 70px; }
+  header .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; color: var(--rust); text-transform: uppercase; margin-bottom: 10px; }
+  header h1 { font-family: var(--font-head); font-style: italic; font-weight: 600; font-size: 40px; margin: 0 0 10px; color: var(--ink); }
+  header p { color: var(--ink-soft); font-size: 15px; max-width: 680px; line-height: 1.65; margin: 0 0 32px; }
 
-  .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); align-items: flex-end; margin-bottom: var(--space-5); }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--c-mute); text-transform: uppercase; }
-  input[type=range] { width: 170px; accent-color: var(--c-cyan); }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: flex-end; margin-bottom: 28px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; color: var(--ink-soft); }
+  input[type=range] { width: 170px; accent-color: var(--rust); }
   .presets { display: flex; gap: 6px; margin-left: auto; }
+  button.btn { font-family: var(--font-body); font-size: 12.5px; padding: 7px 13px; border: 1px solid var(--rule); border-radius: 20px; background: var(--card); color: var(--ink-soft); cursor: pointer; }
+  button.btn:hover { border-color: var(--rust); color: var(--ink); }
+  button.btn.active { background: var(--ink); color: var(--page); border-color: var(--ink); }
 
-  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--space-4); align-items: start; }
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: start; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-  canvas { display: block; width: 100%; border-radius: var(--radius-md); background: var(--c-raise); }
+  canvas { display: block; width: 100%; background: var(--card); }
   #reliability { height: 420px; }
-  #hist { height: 100px; margin-top: var(--space-2); }
-  .panel h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--c-cyan-dim); text-transform: uppercase; margin: var(--space-4) 0 var(--space-2); }
+  #hist { height: 90px; margin-top: 10px; }
+  .panel h3 { font-family: var(--font-head); font-style: italic; font-size: 17px; font-weight: 600; color: var(--ink); text-transform: none; letter-spacing: 0; margin: 22px 0 10px; }
   .panel h3:first-child { margin-top: 0; }
 
-  .decomp { display: flex; flex-direction: column; gap: var(--space-3); }
-  .decomp-row { display: flex; align-items: center; gap: var(--space-3); }
-  .decomp-row .label { width: 96px; font-family: var(--font-mono); font-size: 11px; color: var(--c-foam); }
-  .decomp-row .bar-track { flex: 1; height: 16px; background: var(--c-hair); border-radius: 3px; overflow: hidden; }
-  .decomp-row .bar-fill { height: 100%; border-radius: 3px; transition: width .3s var(--ease-out); }
-  .decomp-row .num { width: 64px; text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--c-ink); }
-  .fill-rel { background: var(--c-coral); } .fill-res { background: var(--c-lime); } .fill-unc { background: var(--c-mute); }
+  .decomp { display: flex; flex-direction: column; gap: 14px; }
+  .decomp-row { display: flex; align-items: center; gap: 12px; }
+  .decomp-row .label { width: 90px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); }
+  .decomp-row .bar-track { flex: 1; height: 10px; background: var(--rule); overflow: hidden; }
+  .decomp-row .bar-fill { height: 100%; transition: width .3s ease; }
+  .decomp-row .num { width: 60px; text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+  .fill-rel { background: var(--rust); } .fill-res { background: var(--teal); } .fill-unc { background: var(--sand); }
 
-  .bigscore { font-family: var(--font-display); font-size: 46px; font-weight: 700; color: var(--c-ink); }
-  .checkrow { font-family: var(--font-mono); font-size: 11px; color: var(--c-mute); margin-top: var(--space-2); }
-  footer { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+  .bigscore { font-family: var(--font-head); font-size: 52px; font-weight: 600; color: var(--ink); }
+  .checkrow { font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); margin-top: 8px; }
+  .section-note { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+  .mono { font-family: var(--font-mono); }
+  footer { margin-top: 32px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.7; border-top: 1px solid var(--rule); padding-top: 16px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="section-title-eyebrow">Showcase · forecast evaluation</div>
+    <div class="eyebrow">Field Note 03 — Forecast Evaluation</div>
     <h1>Probability Calibration Explorer</h1>
     <p>Ground truth: P(event) = x for x drawn uniformly on [0,1]. A synthetic forecaster predicts p = clamp(slope·x + bias, 0, 1) — drag the sliders to make it overconfident, underconfident, or biased, and watch the reliability diagram and the reliability/resolution/uncertainty decomposition of the Brier score respond live.</p>
   </header>
@@ -163,7 +178,7 @@ function drawReliability(binStats){
   const toX = v => pad + (w-2*pad)*v;
   const toY = v => h-pad - (h-2*pad)*v;
 
-  ctx.strokeStyle='#1E3D2E'; ctx.lineWidth=1; ctx.font='10px IBM Plex Mono, monospace'; ctx.fillStyle='#6F8B79';
+  ctx.strokeStyle='#E3DFD1'; ctx.lineWidth=1; ctx.font='10px JetBrains Mono, monospace'; ctx.fillStyle='#5D5A4E';
   for (let g=0; g<=10; g++){
     const v=g/10;
     ctx.beginPath(); ctx.moveTo(toX(v),pad); ctx.lineTo(toX(v),h-pad); ctx.stroke();
@@ -171,27 +186,27 @@ function drawReliability(binStats){
     ctx.fillText(v.toFixed(1), toX(v)-8, h-pad+14);
     ctx.fillText(v.toFixed(1), pad-28, toY(v)+3);
   }
-  ctx.fillStyle='#AFC7B7'; ctx.font='11px IBM Plex Mono, monospace';
+  ctx.fillStyle='#5D5A4E'; ctx.font='11px JetBrains Mono, monospace';
   ctx.fillText('mean forecast →', w-pad-90, h-8);
   ctx.save(); ctx.translate(12,pad+40); ctx.rotate(-Math.PI/2); ctx.fillText('observed frequency →',0,0); ctx.restore();
 
   // diagonal = perfect calibration
-  ctx.strokeStyle='#2C5A43'; ctx.setLineDash([5,4]); ctx.lineWidth=1.3;
+  ctx.strokeStyle='#2A5C63'; ctx.setLineDash([5,4]); ctx.lineWidth=1.3;
   ctx.beginPath(); ctx.moveTo(toX(0),toY(0)); ctx.lineTo(toX(1),toY(1)); ctx.stroke(); ctx.setLineDash([]);
 
   const maxN = Math.max(...binStats.filter(Boolean).map(b=>b.n), 1);
   // connecting line
   ctx.beginPath(); let started=false;
   binStats.forEach(b=>{ if(!b) return; const x=toX(b.pBar), y=toY(b.oK); if(!started){ctx.moveTo(x,y);started=true;} else ctx.lineTo(x,y); });
-  ctx.strokeStyle='#4FBE7A'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.strokeStyle='#B5502F'; ctx.lineWidth=1.5; ctx.stroke();
 
   binStats.forEach(b=>{
     if(!b) return;
     const x=toX(b.pBar), y=toY(b.oK);
     const r = 3 + 9*Math.sqrt(b.n/maxN);
     ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fillStyle='#4FBE7A44'; ctx.fill();
-    ctx.strokeStyle='#4FBE7A'; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.fillStyle='#B5502F33'; ctx.fill();
+    ctx.strokeStyle='#B5502F'; ctx.lineWidth=1.4; ctx.stroke();
   });
 }
 
@@ -205,7 +220,7 @@ function drawHist(ps){
   const bw = w/K;
   counts.forEach((c,i)=>{
     const bh = (h-4)*c/maxC;
-    ctx.fillStyle = '#4FBE7A77';
+    ctx.fillStyle = '#B5502F99';
     ctx.fillRect(i*bw+1, h-bh, bw-2, bh);
   });
 }

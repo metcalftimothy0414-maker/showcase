@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brier — Timothy Metcalf</title>
+<link rel="stylesheet" href="../_shared/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../index.html">← Portfolio index</a>
+  <div class="article-head">
+    <div class="kicker">Project 03 — Live product</div>
+    <h1>Brier</h1>
+    <div class="meta"><span>Next.js / TypeScript / PostgreSQL / Stripe</span><span>Built Jul 2026</span><span><a href="https://brierscore.cc" target="_blank" rel="noopener">brierscore.cc ↗</a></span></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="n">3</div><div class="l">pricing tiers</div></div>
+    <div class="stat"><div class="n">9</div><div class="l">API routes</div></div>
+    <div class="stat"><div class="n">✓</div><div class="l">live, public</div></div>
+  </div>
+
+  <div class="prose">
+    <p>A transparency-first prediction tracker: a model publishes a prediction through a signed API, it's written into an append-only ledger, graded against a real outcome, and the result is shown publicly — win rate, closing-line value, and Brier score — so the track record can't be edited after the fact.</p>
+
+    <h2>The ledger</h2>
+    <p>Each record's hash is chained to the one before it — <code>hash(content + previous_hash)</code> — and a Postgres trigger rejects any <code>UPDATE</code> or <code>DELETE</code> against the predictions table for every role, including the app's own database user. A public verification endpoint independently recomputes the hash and chain position from the stored raw bytes rather than trusting a stored flag. That's real tamper-evidence enforced below the application layer, not just an audit-log table with a good name.</p>
+
+    <h2>Product</h2>
+    <p>Three subscription tiers on Stripe, with a hard-capped founding rate: a Postgres advisory lock guarantees two concurrent signups can't both land on the same founding slot. Tier access is derived server-side from the actual Stripe price ID on the subscription — sourced only from the webhook, never from client input.</p>
+
+    <h2>Where it stands</h2>
+    <p>Live and reachable at brierscore.cc. Built fast — under a week — with three parallel feature branches that haven't all been reconciled into one clean history yet, which is the next real piece of work here, not a hidden problem.</p>
+  </div>
+</div>
+</body>
+</html>

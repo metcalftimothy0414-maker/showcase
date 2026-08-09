@@ -4,32 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Date Range Picker</title>
-<link rel="stylesheet" href="../_shared/tokens.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  .wrap { max-width: 900px; margin: 0 auto; padding: var(--space-6) var(--space-4) 80px; }
-  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; }
-  header p { color: var(--c-foam); font-size: 13.5px; max-width: 620px; line-height: 1.55; margin: 0 0 var(--space-6); }
+  :root {
+    --bg: #FFFFFF; --surface: #F7F6F4; --border: #E9E7E2; --ink: #1F1D1A; --ink-soft: #726F68;
+    --coral: #E8734A; --coral-soft: #FCE6DC;
+    --font: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --shadow-sm: 0 1px 2px rgba(31,29,26,.06);
+    --shadow-lg: 0 20px 40px -12px rgba(31,29,26,.18), 0 4px 12px rgba(31,29,26,.06);
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font); margin: 0; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 48px 24px 100px; }
+  header .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--coral); text-transform: uppercase; margin-bottom: 8px; }
+  header h1 { font-family: var(--font); font-size: 32px; font-weight: 800; margin: 0 0 8px; letter-spacing: -.01em; }
+  header p { color: var(--ink-soft); font-size: 14.5px; max-width: 600px; line-height: 1.6; margin: 0 0 30px; }
 
   .field-wrap { position: relative; display: inline-block; }
   .trigger {
-    display: flex; align-items: center; gap: var(--space-3);
-    background: var(--c-raise); border: 1px solid var(--c-hair2); border-radius: var(--radius-md);
-    padding: 10px 14px; cursor: pointer; font-family: var(--font-mono); font-size: 13px; color: var(--c-ink);
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 12px 16px; cursor: pointer; font-family: var(--font); font-weight: 600; font-size: 14px; color: var(--ink);
+    box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s;
   }
-  .trigger:hover { border-color: var(--c-cyan-dim); }
-  .trigger[aria-expanded="true"] { border-color: var(--c-cyan); }
-  .trigger .arrow { color: var(--c-mute); font-size: 11px; }
+  .trigger:hover { border-color: var(--coral); }
+  .trigger[aria-expanded="true"] { border-color: var(--coral); box-shadow: 0 0 0 4px var(--coral-soft); }
+  .trigger .arrow { color: var(--ink-soft); font-size: 11px; }
 
   .popover {
-    position: absolute; top: calc(100% + 8px); left: 0; z-index: 20;
-    background: var(--c-panel); border: 1px solid var(--c-hair2); border-radius: var(--radius-lg);
-    box-shadow: 0 16px 40px rgba(0,0,0,.5);
-    padding: var(--space-4);
-    display: flex; gap: var(--space-5);
+    position: absolute; top: calc(100% + 10px); left: 0; z-index: 20;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    padding: 20px;
+    display: flex; gap: 24px;
     opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none;
-    transition: opacity .15s var(--ease-out), transform .15s var(--ease-out);
+    transition: opacity .18s ease, transform .18s ease;
   }
   .popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
   @media (max-width: 600px) {
@@ -37,55 +47,60 @@
       flex-direction: column;
       position: fixed; top: 50%; left: 50%; right: auto;
       transform: translate(-50%,-50%) scale(.98);
-      width: min(92vw, 340px); max-height: 86vh; overflow-y: auto;
+      width: min(92vw, 340px); max-height: 86vh; overflow-y: auto; border-radius: 20px;
     }
     .popover.open { transform: translate(-50%,-50%) scale(1); }
   }
 
-  .presets { display: flex; flex-direction: column; gap: 4px; min-width: 128px; border-right: 1px solid var(--c-hair); padding-right: var(--space-4); }
-  @media (max-width: 600px) { .presets { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--c-hair); padding-right: 0; padding-bottom: var(--space-3); } }
-  .preset-btn { text-align: left; background: transparent; border: none; color: var(--c-foam); font-family: var(--font-mono); font-size: 12px; padding: 7px 9px; border-radius: var(--radius-sm); cursor: pointer; }
-  .preset-btn:hover, .preset-btn:focus-visible { background: var(--c-raise); color: var(--c-ink); outline: none; }
-  .preset-btn.active { color: var(--c-cyan); background: #4FBE7A14; }
+  .presets { display: flex; flex-direction: column; gap: 3px; min-width: 132px; border-right: 1px solid var(--border); padding-right: 18px; }
+  @media (max-width: 600px) { .presets { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); padding-right: 0; padding-bottom: 12px; } }
+  .preset-btn { text-align: left; background: transparent; border: none; color: var(--ink-soft); font-family: var(--font); font-weight: 600; font-size: 13px; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
+  .preset-btn:hover, .preset-btn:focus-visible { background: var(--surface); color: var(--ink); outline: none; }
+  .preset-btn.active { color: var(--coral); background: var(--coral-soft); }
 
-  .months { display: flex; gap: var(--space-5); }
-  @media (max-width: 600px) { .months { flex-direction: column; gap: var(--space-3); } }
+  .months { display: flex; gap: 20px; }
+  @media (max-width: 600px) { .months { flex-direction: column; gap: 12px; } }
   .month { width: 240px; }
-  .month-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
-  .month-head .name { font-family: var(--font-display); font-size: 17px; font-weight: 600; }
-  .month-head button { background: transparent; border: 1px solid var(--c-hair2); color: var(--c-foam); width: 24px; height: 24px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; line-height: 1; }
-  .month-head button:hover, .month-head button:focus-visible { border-color: var(--c-cyan); color: var(--c-cyan); outline: none; }
+  .month-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .month-head .name { font-family: var(--font); font-size: 15px; font-weight: 700; }
+  .month-head button { background: var(--surface); border: none; color: var(--ink-soft); width: 26px; height: 26px; border-radius: 8px; cursor: pointer; font-size: 12px; line-height: 1; }
+  .month-head button:hover, .month-head button:focus-visible { background: var(--coral-soft); color: var(--coral); outline: none; }
   .month-head .nav-hide { visibility: hidden; }
 
   table.cal { border-collapse: collapse; width: 100%; }
-  table.cal th { font-family: var(--font-mono); font-size: 9.5px; color: var(--c-mute); font-weight: 500; padding: 2px 0 6px; }
+  table.cal th { font-family: var(--font); font-size: 10.5px; color: var(--ink-soft); font-weight: 700; padding: 2px 0 8px; }
   table.cal td { padding: 1px; text-align: center; }
   .day {
-    width: 30px; height: 30px; border: none; background: transparent; color: var(--c-foam);
-    font-family: var(--font-mono); font-size: 12px; border-radius: var(--radius-sm); cursor: pointer;
+    width: 32px; height: 32px; border: none; background: transparent; color: var(--ink);
+    font-family: var(--font); font-weight: 600; font-size: 12.5px; border-radius: 10px; cursor: pointer;
     position: relative;
   }
-  .day:hover:not(.outside):not(.disabled) { background: var(--c-hair); color: var(--c-ink); }
-  .day:focus-visible { outline: 2px solid var(--c-cyan); outline-offset: 1px; z-index: 2; }
-  .day.outside { color: #2A4A3A; cursor: default; }
-  .day.disabled { color: #33503F; cursor: not-allowed; }
-  .day.today::after { content:''; position:absolute; bottom:3px; left:50%; transform:translateX(-50%); width:3px; height:3px; border-radius:50%; background: var(--c-amber); }
-  .day.in-range { background: #4FBE7A1A; color: var(--c-ink); border-radius: 0; }
-  .day.range-start, .day.range-end { background: var(--c-cyan); color: #070F0B; font-weight: 600; }
-  .day.range-start { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
-  .day.range-end { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-  .day.range-start.range-end { border-radius: var(--radius-sm); }
-  .day.preview { background: #4FBE7A10; }
+  .day:hover:not(.outside):not(.disabled) { background: var(--surface); }
+  .day:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; z-index: 2; }
+  .day.outside { color: #D8D5CE; cursor: default; }
+  .day.disabled { color: #E3E0D9; cursor: not-allowed; }
+  .day.today::after { content:''; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background: var(--coral); }
+  .day.today { color: var(--coral); }
+  .day.in-range { background: var(--coral-soft); color: var(--ink); border-radius: 0; }
+  .day.range-start, .day.range-end { background: var(--coral); color: #FFFFFF; font-weight: 700; }
+  .day.range-start { border-radius: 10px 0 0 10px; }
+  .day.range-end { border-radius: 0 10px 10px 0; }
+  .day.range-start.range-end { border-radius: 10px; }
+  .day.preview { background: #FBEEE6; }
 
-  .popover-footer { display:flex; justify-content:flex-end; gap:8px; margin-top: var(--space-3); grid-column: 1/-1; }
+  .popover-footer { display:flex; justify-content:flex-end; gap:8px; margin-top: 14px; grid-column: 1/-1; }
+  .btn { font-family: var(--font); font-weight: 700; font-size: 13px; padding: 9px 16px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink-soft); cursor: pointer; }
+  .btn:hover { border-color: var(--ink-soft); color: var(--ink); }
+  .btn.active { background: var(--coral); color: #fff; border-color: var(--coral); }
+  .btn.active:hover { background: #D5602F; border-color: #D5602F; }
 
-  footer.note { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+  footer.note { margin-top: 32px; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="section-title-eyebrow">Showcase · UI craft</div>
+    <div class="eyebrow">Component</div>
     <h1>Date Range Picker</h1>
     <p>A two-month range picker built from scratch: click-then-click range selection with a live hover preview, full keyboard navigation (arrow keys move within the grid, Page Up/Down jump months, Home/End jump to week edges), and a responsive collapse to a single scrollable month under 600px.</p>
   </header>

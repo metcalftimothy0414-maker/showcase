@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Console — Timothy Metcalf</title>
+<link rel="stylesheet" href="../_shared/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../index.html">← Portfolio index</a>
+  <div class="article-head">
+    <div class="kicker">Project 05 — Real-time dashboard</div>
+    <h1>Command Console</h1>
+    <div class="meta"><span>React / Three.js / Node / Express</span><span>Built Jul 2026</span></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="n">7</div><div class="l">live integrations</div></div>
+    <div class="stat"><div class="n">28</div><div class="l">API endpoints</div></div>
+    <div class="stat"><div class="n">~3,662</div><div class="l">lines of code</div></div>
+  </div>
+
+  <div class="prose">
+    <p>A personal "command center" dashboard built around a rotating 3D globe, with a collapsible rail of live panels: weather, world news, machine vitals, calendar, and a markets view with a sector heatmap. Four keyboard-switchable display modes change what's emphasized.</p>
+
+    <h2>The rule that mattered most</h2>
+    <p>Every data source — weather, markets, news, calendar, conflict data — falls back to an explicit "unavailable" state if it can't be reached, rather than ever showing placeholder or fabricated data. That constraint was checked directly against the code: a full-repo search for mock or dummy data turned up nothing.</p>
+
+    <h2>What's real in it</h2>
+    <p>A deterministic morning-briefing engine cross-references your calendar for scheduling conflicts and weather clashes with no LLM involved — plain interval-overlap logic. The globe itself renders a live day/night terminator line from actual solar-position math.</p>
+
+    <h2>Where it stands</h2>
+    <p>Built in a single focused session and running locally — real integrations, real OAuth for calendar access, no fabricated data anywhere, but not yet deployed anywhere beyond a local dev server.</p>
+  </div>
+</div>
+</body>
+</html>

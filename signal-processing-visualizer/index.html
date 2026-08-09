@@ -4,40 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signal Detection Visualizer</title>
-<link rel="stylesheet" href="../_shared/tokens.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  .wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
-  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; }
-  header p { color: var(--c-foam); font-size: 13.5px; max-width: 680px; line-height: 1.55; margin: 0 0 var(--space-5); }
+  :root {
+    --bg: #040604; --scope: #06110A; --line: #0E2818; --line2: #164028;
+    --phos: #4AFF7E; --phos-dim: #1F8046; --amber: #FFB100; --red: #FF5C4D;
+    --font: 'Space Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--phos); font-family: var(--font); margin: 0;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+    background: repeating-linear-gradient(0deg, #000000 0 1px, transparent 1px 3px);
+    opacity: .35; mix-blend-mode: multiply;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 32px 20px 60px; }
+  header h1 { font-family: var(--font); font-size: 26px; font-weight: 700; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 0 8px var(--phos-dim); }
+  header .eyebrow { font-size: 11px; letter-spacing: .2em; color: var(--phos-dim); text-transform: uppercase; margin-bottom: 8px; }
+  header p { color: #7FA98F; font-size: 12.5px; max-width: 680px; line-height: 1.6; margin: 0 0 26px; }
 
-  .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); align-items: flex-end; margin-bottom: var(--space-5); }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: flex-end; margin-bottom: 22px; border: 1px solid var(--line2); padding: 12px 16px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--c-mute); text-transform: uppercase; }
-  input[type=range] { width: 160px; accent-color: var(--c-cyan); }
+  .field label { font-size: 10px; letter-spacing: .1em; color: var(--phos-dim); text-transform: uppercase; }
+  input[type=range] { width: 160px; accent-color: var(--phos); }
+  button.btn, .runbar button { font-family: var(--font); font-size: 11px; padding: 5px 10px; border: 1px solid var(--phos-dim); background: transparent; color: var(--phos-dim); cursor: pointer; }
+  button.btn:hover, .runbar button:hover { border-color: var(--phos); color: var(--phos); }
+  button.btn.active, .runbar button.active { background: var(--phos-dim); color: var(--bg); border-color: var(--phos); }
   .runbar { display: flex; gap: 6px; margin-left: auto; }
 
-  .stats { display: flex; gap: var(--space-5); margin-bottom: var(--space-4); font-family: var(--font-mono); font-size: 13px; color: var(--c-foam); flex-wrap: wrap; }
-  .stats b { color: var(--c-ink); font-size: 15px; }
-  .stats .pd b { color: var(--c-lime); } .stats .pfa b { color: var(--c-coral); }
+  .stats { display: flex; gap: 26px; margin-bottom: 20px; font-size: 13px; color: #7FA98F; flex-wrap: wrap; }
+  .stats b { color: var(--phos); font-size: 16px; text-shadow: 0 0 6px var(--phos-dim); }
+  .stats .pd b { color: var(--phos); } .stats .pfa b { color: var(--red); text-shadow: 0 0 6px #7A2A22; }
 
-  canvas { display: block; width: 100%; border-radius: var(--radius-md); background: var(--c-raise); }
-  .panel h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--c-cyan-dim); text-transform: uppercase; margin: var(--space-4) 0 var(--space-2); }
+  canvas { display: block; width: 100%; background: var(--scope); }
+  .panel h3 { font-size: 10px; letter-spacing: .12em; color: var(--phos-dim); text-transform: uppercase; margin: 18px 0 8px; font-weight: 400; }
   .panel h3:first-child { margin-top: 0; }
-  #time { height: 110px; }
-  #spectrum { height: 340px; }
-  .legend { display:flex; gap: var(--space-4); font-family: var(--font-mono); font-size: 11px; color: var(--c-mute); margin-top: 6px; }
-  .legend span::before { content:''; display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align: -1px; }
-  .lg-target::before { background: var(--c-violet); } .lg-tp::before { background: var(--c-lime); }
-  .lg-fa::before { background: var(--c-coral); } .lg-thresh::before { background: var(--c-amber); }
-  footer { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+  #time { height: 110px; border: 1px solid var(--line2); border-bottom: none; }
+  #spectrum { height: 340px; border: 1px solid var(--line2); }
+  .legend { display:flex; gap: 18px; font-size: 10.5px; color: var(--phos-dim); margin-top: 8px; flex-wrap: wrap; }
+  .legend span::before { content:''; display:inline-block; width:8px; height:8px; margin-right:5px; vertical-align: -1px; }
+  .lg-target::before { background: var(--amber); } .lg-tp::before { background: var(--phos); }
+  .lg-fa::before { background: var(--red); } .lg-thresh::before { background: var(--amber); }
+  footer { margin-top: 26px; font-size: 11.5px; color: var(--phos-dim); line-height: 1.7; border-top: 1px solid var(--line2); padding-top: 14px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="section-title-eyebrow">Showcase · hand-rolled DSP</div>
+    <div class="eyebrow">CH.1 // ENERGY DETECTOR // SYNTHETIC</div>
     <h1>Signal Detection Visualizer</h1>
     <p>A synthetic tone-in-noise detection problem, worked with a hand-rolled radix-2 FFT and a fixed-threshold energy detector — the same detection-theory tradeoff (probability of detection vs. false-alarm rate) that underlies any real narrowband detection system, demonstrated here on entirely synthetic signals with no system-specific parameters.</p>
   </header>
@@ -203,8 +220,8 @@ function drawTime(raw){
     const y = h/2 - raw[i]*(h/2-pad)/3.5;
     if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
   }
-  ctx.strokeStyle='#4FBE7A'; ctx.lineWidth=1.3; ctx.stroke();
-  ctx.strokeStyle='#1E3D2E'; ctx.beginPath(); ctx.moveTo(pad,h/2); ctx.lineTo(w-pad,h/2); ctx.stroke();
+  ctx.strokeStyle='#4AFF7E'; ctx.lineWidth=1.3; ctx.shadowColor='#1F8046'; ctx.shadowBlur=4; ctx.stroke(); ctx.shadowBlur=0;
+  ctx.strokeStyle='#164028'; ctx.beginPath(); ctx.moveTo(pad,h/2); ctx.lineTo(w-pad,h/2); ctx.stroke();
 }
 
 function drawSpectrum(magDb, result){
@@ -216,7 +233,7 @@ function drawSpectrum(magDb, result){
   const toX = bin => pad + (w-2*pad)*bin/halfN;
 
   // grid
-  ctx.strokeStyle='#1E3D2E'; ctx.lineWidth=1; ctx.font='10px IBM Plex Mono, monospace'; ctx.fillStyle='#6F8B79';
+  ctx.strokeStyle='#164028'; ctx.lineWidth=1; ctx.font='10px Space Mono, monospace'; ctx.fillStyle='#3FB86E';
   for (let db=minDb; db<=maxDb; db+=10){
     const y=toY(db);
     ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(w-pad,y); ctx.stroke();
@@ -233,16 +250,16 @@ function drawSpectrum(magDb, result){
     const x=toX(k), y=toY(magDb[k]);
     if (k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
   }
-  ctx.strokeStyle='#AFC7B7'; ctx.lineWidth=1; ctx.stroke();
+  ctx.strokeStyle='#5FAE82'; ctx.lineWidth=1; ctx.stroke();
 
   // threshold line
   const ty = toY(threshDb);
-  ctx.strokeStyle='#E8B94A'; ctx.setLineDash([5,4]); ctx.lineWidth=1.5;
+  ctx.strokeStyle='#FFB100'; ctx.setLineDash([5,4]); ctx.lineWidth=1.5;
   ctx.beginPath(); ctx.moveTo(pad,ty); ctx.lineTo(w-pad,ty); ctx.stroke();
   ctx.setLineDash([]);
 
   // true target markers
-  ctx.strokeStyle='#E8B94A';
+  ctx.strokeStyle='#FFB100';
   for (let k=0;k<numTargets;k++){
     const x = toX(targetFreqs[k]);
     ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,h-pad); ctx.setLineDash([2,3]); ctx.stroke(); ctx.setLineDash([]);
@@ -252,7 +269,7 @@ function drawSpectrum(magDb, result){
   for (const d of result.detections){
     const x=toX(d.bin), y=toY(magDb[d.bin]);
     ctx.beginPath(); ctx.arc(x,y,3.5,0,Math.PI*2);
-    ctx.fillStyle = d.isTP ? '#9FD16B' : '#C1573B';
+    ctx.fillStyle = d.isTP ? '#4AFF7E' : '#FF5C4D';
     ctx.fill();
   }
 }

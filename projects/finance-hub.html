@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Finance Hub — Timothy Metcalf</title>
+<link rel="stylesheet" href="../_shared/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../index.html">← Portfolio index</a>
+  <div class="article-head">
+    <div class="kicker">Project 01 — Fintech, self-hosted</div>
+    <h1>Personal Finance Hub</h1>
+    <div class="meta"><span>Node / TypeScript / Express / SQLite</span><span>Built Aug 2026</span><span>Active</span></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="n">18/18</div><div class="l">tests passing</div></div>
+    <div class="stat"><div class="n">7</div><div class="l">MCP tools</div></div>
+    <div class="stat"><div class="n">16</div><div class="l">API endpoints</div></div>
+    <div class="stat"><div class="n">9</div><div class="l">DB tables</div></div>
+  </div>
+
+  <div class="prose">
+    <p>A self-hosted personal finance aggregator: it syncs real account, balance, and transaction data from Plaid into a local SQLite database, then exposes that data to AI tooling through a 7-tool Model Context Protocol server — so a linked assistant can answer "what's my net worth" or "what did I spend on groceries last month" directly against real, current data.</p>
+
+    <h2>What's actually hard about it</h2>
+    <p>Most Plaid integrations stop at "connect an account." This one had to solve the parts that come after: a cursor-based transaction sync engine that handles pagination and soft-deletes removed transactions rather than losing history; re-auth detection that flips a connection's status without burning a permanent Item slot; and — because this needed to be reachable by both Claude Code and Claude.ai — a full OAuth 2.1 authorization server built from scratch, with PKCE and dynamic client registration, sitting in front of the same API a static bearer token also protects.</p>
+
+    <h2>Security</h2>
+    <p>Plaid access tokens are encrypted at rest with AES-256-GCM, a random IV per record, and auth-tag verification on decrypt — tamper-evident, not just obfuscated. Every credential comparison (the dashboard password, the MCP bearer token) runs through a constant-time compare. 18 automated tests cover the encryption round-trip, the full OAuth/PKCE flow, and auth rejection paths.</p>
+
+    <h2>Where it stands</h2>
+    <p>Running in production against real linked institutions — not sandbox test data — with sync activity through the current week. It's a single-maintainer, personally-hosted service behind a reverse proxy: no CI, no process supervisor, restarted by hand. That's an honest tradeoff for a tool with exactly one user, not an oversight.</p>
+  </div>
+</div>
+</body>
+</html>

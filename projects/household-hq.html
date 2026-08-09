@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household HQ — Timothy Metcalf</title>
+<link rel="stylesheet" href="../_shared/editorial.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../index.html">← Portfolio index</a>
+  <div class="article-head">
+    <div class="kicker">Project 04 — Full-stack, self-hosted</div>
+    <h1>Household HQ</h1>
+    <div class="meta"><span>React / Vite / Node / SQLite</span><span>Built Jul 2026</span></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="n">82</div><div class="l">API endpoints</div></div>
+    <div class="stat"><div class="n">22</div><div class="l">DB tables</div></div>
+    <div class="stat"><div class="n">5,169</div><div class="l">lines of code</div></div>
+  </div>
+
+  <div class="prose">
+    <p>A self-hosted coordination app for a two-person household: shared money tracking, tasks and calendar, a savings "roadmap" projection engine, and a PCS (military-move) checklist that ties into the roadmap automatically.</p>
+
+    <h2>Two pieces worth pointing at</h2>
+    <p>A generic audit/undo mechanism covers all 16 entity types from one code path — every mutating route logs a before/after snapshot, and undo reverses any of them generically by table lookup rather than needing a bespoke handler per feature. And the savings-roadmap math (compound growth plus a level annuity) is deliberately duplicated client-side, so a "what if I saved $50 more a month" slider recomputes instantly instead of round-tripping to the server for every keystroke.</p>
+
+    <h2>Access model</h2>
+    <p>This isn't multi-tenant — it's a single household behind a shared PIN and a two-profile picker, which is the right scope for what it actually needs to do. A second, token-based kiosk mode lets a wall-mounted display show a read-only view with no login at all.</p>
+
+    <h2>Where it stands</h2>
+    <p>Fully built and wired into the same shared reverse-proxy setup as the other self-hosted projects here. It doesn't have a commit history yet — everything was built and is tracked in the working tree rather than formalized into git — which is on the list to fix before this goes further.</p>
+  </div>
+</div>
+</body>
+</html>
