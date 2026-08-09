@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showcase</title>
+<link rel="stylesheet" href="_shared/tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .wrap { max-width: 1040px; margin: 0 auto; padding: var(--space-7) var(--space-4) 80px; }
+  h1 { font-family: var(--font-display); font-size: 40px; font-weight: 700; margin: 0 0 4px; }
+  .lede { color: var(--c-foam); font-size: 14px; max-width: 660px; line-height: 1.6; margin: 0 0 var(--space-7); }
+
+  section + section { margin-top: var(--space-7); }
+  .section-head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-4); }
+  .section-head h2 { font-family: var(--font-display); font-size: 22px; font-weight: 600; margin: 0; color: var(--c-ink); }
+  .section-head .count { font-family: var(--font-mono); font-size: 11px; color: var(--c-mute); }
+  .section-lede { font-size: 12.5px; color: var(--c-mute); margin: -8px 0 var(--space-4); max-width: 640px; line-height: 1.5; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+
+  .card {
+    display: block; text-decoration: none;
+    background: var(--c-panel); border: 1px solid var(--c-hair); border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color var(--duration-fast), transform var(--duration-fast) var(--ease-out);
+  }
+  a.card:hover, a.card:focus-visible { border-color: var(--c-cyan-dim); transform: translateY(-2px); outline: none; }
+  .card .body { padding: var(--space-4); }
+  .card .eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--c-cyan-dim); text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .card h3 { font-family: var(--font-display); font-size: 21px; font-weight: 600; color: var(--c-ink); margin: 0 0 8px; }
+  .card p { font-size: 12.5px; color: var(--c-foam); line-height: 1.55; margin: 0; }
+  .card .link-hint { margin-top: 10px; font-family: var(--font-mono); font-size: 10.5px; color: var(--c-cyan-dim); }
+
+  /* preview box — screenshot thumbnail (demos) */
+  .preview-shot { aspect-ratio: 16/10; width: 100%; overflow: hidden; background: var(--c-raise); border-bottom: 1px solid var(--c-hair); }
+  .preview-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+
+  /* preview box — stat tile (real projects with no public screenshot to show) */
+  .preview-stat {
+    aspect-ratio: 16/10; width: 100%; border-bottom: 1px solid var(--c-hair);
+    background:
+      radial-gradient(120% 140% at 0% 0%, #1B3A2A 0%, transparent 55%),
+      repeating-linear-gradient(135deg, #0F211A 0 2px, #122A20 2px 4px);
+    display: flex; align-items: center; justify-content: center; gap: var(--space-6); padding: var(--space-3);
+  }
+  .preview-stat .stat { text-align: center; }
+  .preview-stat .num { font-family: var(--font-display); font-size: 30px; font-weight: 700; color: var(--c-amber); line-height: 1; }
+  .preview-stat .lbl { font-family: var(--font-mono); font-size: 9px; letter-spacing: .08em; color: var(--c-mute); text-transform: uppercase; margin-top: 4px; }
+
+  footer { margin-top: var(--space-7); font-size: 12px; color: var(--c-mute); }
+  footer a { color: var(--c-cyan-dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="section-title-eyebrow">Portfolio</div>
+  <h1>Timothy Metcalf</h1>
+  <p class="lede">Independent projects and four from-scratch technical demos. Everything below is described from verified code/git history/live data, not marketing copy — see <a href="https://github.com/metcalftimothy0414-maker/showcase" style="color:var(--c-cyan-dim)">the repo</a> for the demo source. One shared token system (<code>_shared/tokens.css</code>) across the whole site.</p>
+
+  <section>
+    <div class="section-head"><h2>Projects</h2><span class="count">6 independent builds</span></div>
+    <p class="section-lede">Real, working systems — most self-hosted and not publicly deployed, so previews here are verified metrics rather than screenshots.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="preview-stat">
+          <div class="stat"><div class="num">18</div><div class="lbl">tests passing</div></div>
+          <div class="stat"><div class="num">7</div><div class="lbl">MCP tools</div></div>
+        </div>
+        <div class="body">
+          <div class="eyebrow">Fintech · self-hosted</div>
+          <h3>Personal Finance Hub</h3>
+          <p>Plaid-integrated finance platform with a custom-built OAuth 2.1 authorization server and AES-256-GCM encryption at rest. Node/TypeScript/Express/SQLite.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-stat">
+          <div class="stat"><div class="num">274</div><div class="lbl">tests passing</div></div>
+          <div class="stat"><div class="num">16</div><div class="lbl">API endpoints</div></div>
+        </div>
+        <div class="body">
+          <div class="eyebrow">Statistical modeling</div>
+          <h3>MLB Strikeout Prediction System</h3>
+          <p>Beta-binomial model projecting pitcher strikeout distributions from Statcast data, validated across two full seasons. Kelly-criterion risk sizing with a configurable kill switch. Python/FastAPI/React.</p>
+        </div>
+      </div>
+
+      <a class="card" href="https://brierscore.cc" target="_blank" rel="noopener">
+        <div class="preview-stat">
+          <div class="stat"><div class="num">3</div><div class="lbl">pricing tiers</div></div>
+          <div class="stat"><div class="num">✓</div><div class="lbl">live &amp; public</div></div>
+        </div>
+        <div class="body">
+          <div class="eyebrow">Live product</div>
+          <h3>Brier</h3>
+          <p>A cryptographically hash-chained, append-only prediction ledger with a public verification endpoint and tiered Stripe subscriptions. Next.js/PostgreSQL.</p>
+          <div class="link-hint">brierscore.cc ↗</div>
+        </div>
+      </a>
+
+      <div class="card">
+        <div class="preview-stat">
+          <div class="stat"><div class="num">82</div><div class="lbl">API endpoints</div></div>
+          <div class="stat"><div class="num">22</div><div class="lbl">DB tables</div></div>
+        </div>
+        <div class="body">
+          <div class="eyebrow">Full-stack · self-hosted</div>
+          <h3>Household HQ</h3>
+          <p>Shared household coordination platform: finance tracking, real-time push notifications, a military-move (PCS) checklist, and a savings roadmap projection engine.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-stat">
+          <div class="stat"><div class="num">7</div><div class="lbl">live data sources</div></div>
+          <div class="stat"><div class="num">28</div><div class="lbl">API endpoints</div></div>
+        </div>
+        <div class="body">
+          <div class="eyebrow">Real-time dashboard</div>
+          <h3>Command Console</h3>
+          <p>A personal command-center dashboard built around a 3D globe, aggregating live weather, markets, news, and calendar data across seven external integrations.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-stat">
+          <div class="stat"><div class="num">106</div><div class="lbl">tests</div></div>
+          <div class="stat"><div class="num">4</div><div class="lbl">strategies</div></div>
+        </div>
+        <div class="body">
+          <div class="eyebrow">Research harness</div>
+          <h3>Polymarket Trading Bot</h3>
+          <p>A prediction-market research harness backtesting four strategies against live order-book data, with a statistically rigorous edge-validation pipeline (Wald z-test kill criteria).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Demos</h2><span class="count">4 self-contained builds</span></div>
+    <p class="section-lede">No ML/DSP/date library in any of these — the math and the interaction logic are hand-rolled. No build step either; each is a single HTML file.</p>
+    <div class="cards">
+      <a class="card" href="neural-net-visualizer/">
+        <div class="preview-shot"><img src="_shared/previews/neural-net.png" alt="Neural Network Visualizer preview" loading="lazy"></div>
+        <div class="body">
+          <div class="eyebrow">Hand-rolled ML</div>
+          <h3>Neural Network Visualizer</h3>
+          <p>Live forward/backward pass, animated weights, adjustable architecture, real backpropagation — no TensorFlow.js.</p>
+        </div>
+      </a>
+      <a class="card" href="signal-processing-visualizer/">
+        <div class="preview-shot"><img src="_shared/previews/signal.png" alt="Signal Detection Visualizer preview" loading="lazy"></div>
+        <div class="body">
+          <div class="eyebrow">Hand-rolled DSP</div>
+          <h3>Signal Detection Visualizer</h3>
+          <p>A from-scratch radix-2 FFT driving a live Pd/Pfa detection-theory demo on synthetic tone-in-noise signals.</p>
+        </div>
+      </a>
+      <a class="card" href="calibration-explorer/">
+        <div class="preview-shot"><img src="_shared/previews/calibration.png" alt="Probability Calibration Explorer preview" loading="lazy"></div>
+        <div class="body">
+          <div class="eyebrow">Forecast evaluation</div>
+          <h3>Probability Calibration Explorer</h3>
+          <p>Brier score decomposed into reliability, resolution, and uncertainty, computed two ways and cross-checked live.</p>
+        </div>
+      </a>
+      <a class="card" href="date-range-picker/">
+        <div class="preview-shot"><img src="_shared/previews/date-range.png" alt="Date Range Picker preview" loading="lazy"></div>
+        <div class="body">
+          <div class="eyebrow">UI craft</div>
+          <h3>Date Range Picker</h3>
+          <p>Two-month range picker with full keyboard grid navigation and a live hover preview, built from scratch.</p>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <footer>Source and QA notes in <a href="https://github.com/metcalftimothy0414-maker/showcase">the repo</a>.</footer>
+</div>
+</body>
+</html>

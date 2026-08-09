@@ -1,0 +1,158 @@
+/*
+  Showcase design tokens.
+
+  Base structure (spacing scale, radii, motion, font pairing, primitive
+  components) was EXTENDED FROM the "Hampton Roads Neighborhood Dashboard"
+  single-file React artifact — the only genuinely deliberate, self-contained
+  design system found anywhere across the audited codebases this session.
+  Variable NAMES still mirror that source's `C` object (`--c-cyan`, `--c-amber`,
+  etc.) so every demo file that references them needed zero changes.
+
+  Color VALUES are a deliberate override, set at the user's explicit request
+  (green / gold / white) rather than the source's original navy/cyan "night
+  chart" palette — this is a conscious brand decision, not a extraction from
+  anywhere. Semantic role is preserved (--c-cyan is still "the primary accent"
+  wherever it's used, --c-amber is still "the warning/threshold color"), only
+  the hue changed.
+*/
+
+:root {
+  /* Color — deep green ground, gold + green accents, white ink */
+  --c-abyss: #070F0B;
+  --c-deep: #0A1712;
+  --c-panel: #0F211A;
+  --c-raise: #142C22;
+  --c-hair: #1E3D2E;
+  --c-hair2: #2C5A43;
+  --c-cyan: #4FBE7A;       /* primary accent — green */
+  --c-cyan-dim: #327A50;
+  --c-amber: #E8B94A;      /* secondary accent — gold */
+  --c-coral: #C1573B;      /* negative/false-alarm semantics — rust */
+  --c-lime: #9FD16B;       /* "good" tone, distinct from primary green */
+  --c-violet: #E8B94A;     /* minor accent, mapped onto gold */
+  --c-ink: #F4F7F1;        /* white */
+  --c-foam: #AFC7B7;
+  --c-mute: #6F8B79;
+
+  /* Type — same three-family split as the source: condensed display / body / mono data */
+  --font-display: 'Barlow Condensed', 'Oswald', 'Haettenschweiler', 'Arial Narrow', sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Spacing scale — EXTENSION: the source used ad hoc pixel values (4/7/8/10/11/14/16/20/22...).
+     Regularized into a scale here since four demos sharing tokens need one to reference,
+     rounded to the nearest values the source actually used most. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 28px;
+  --space-7: 40px;
+
+  /* Radii — source used 3px (chips/bars), 4px (buttons), 6px (panels) consistently */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+
+  /* Motion — source's own transition timings, verbatim */
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --duration-fast: .15s;
+  --duration-med: .4s;
+  --duration-slow: .5s;
+
+  /* Semantic tone mapping — EXTENSION of the source's `Tag` component tone map
+     (good/warn/bad/info) into reusable custom properties for status colors. */
+  --tone-good: var(--c-lime);
+  --tone-warn: var(--c-amber);
+  --tone-bad: var(--c-coral);
+  --tone-info: var(--c-cyan);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--c-abyss);
+  color: var(--c-ink);
+  font-family: var(--font-body);
+  margin: 0;
+}
+
+/* ---- Primitives, translated from the source's React components into CSS classes ---- */
+
+.panel {
+  background: var(--c-panel);
+  border: 1px solid var(--c-hair);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+.section-title-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .18em;
+  color: var(--c-cyan-dim);
+  text-transform: uppercase;
+  margin-bottom: var(--space-1);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--c-ink);
+  margin: 0;
+  letter-spacing: .01em;
+  line-height: 1.05;
+}
+
+.section-note {
+  font-size: 13px;
+  color: var(--c-foam);
+  margin-top: var(--space-2);
+  max-width: 760px;
+  line-height: 1.55;
+}
+
+.tag {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  letter-spacing: .04em;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  display: inline-block;
+}
+.tag--good { border: 1px solid #9FD16B44; background: #9FD16B14; color: var(--c-lime); }
+.tag--warn { border: 1px solid #E8B94A44; background: #E8B94A14; color: var(--c-amber); }
+.tag--bad  { border: 1px solid #C1573B44; background: #C1573B14; color: var(--c-coral); }
+.tag--info { border: 1px solid #4FBE7A44; background: #4FBE7A14; color: var(--c-cyan); }
+
+.btn {
+  padding: 6px 11px;
+  border-radius: var(--radius-md);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  border: 1px solid var(--c-hair2);
+  background: transparent;
+  color: var(--c-mute);
+  transition: all var(--duration-fast);
+  letter-spacing: .02em;
+}
+.btn:hover { border-color: var(--c-cyan-dim); color: var(--c-foam); }
+.btn.active { border-color: var(--c-cyan); background: #4FBE7A1E; color: var(--c-cyan); }
+.btn:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--c-cyan);
+  outline-offset: 2px;
+}
+
+.meter-track { flex: 1; height: 5px; background: var(--c-hair); border-radius: 3px; overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 3px; transition: width var(--duration-med); }
+
+.mono { font-family: var(--font-mono); }
+.display { font-family: var(--font-display); }
+
+@media (max-width: 600px) {
+  .section-title { font-size: 24px; }
+}

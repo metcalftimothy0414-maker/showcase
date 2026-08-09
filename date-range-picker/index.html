@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date Range Picker</title>
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .wrap { max-width: 900px; margin: 0 auto; padding: var(--space-6) var(--space-4) 80px; }
+  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; }
+  header p { color: var(--c-foam); font-size: 13.5px; max-width: 620px; line-height: 1.55; margin: 0 0 var(--space-6); }
+
+  .field-wrap { position: relative; display: inline-block; }
+  .trigger {
+    display: flex; align-items: center; gap: var(--space-3);
+    background: var(--c-raise); border: 1px solid var(--c-hair2); border-radius: var(--radius-md);
+    padding: 10px 14px; cursor: pointer; font-family: var(--font-mono); font-size: 13px; color: var(--c-ink);
+  }
+  .trigger:hover { border-color: var(--c-cyan-dim); }
+  .trigger[aria-expanded="true"] { border-color: var(--c-cyan); }
+  .trigger .arrow { color: var(--c-mute); font-size: 11px; }
+
+  .popover {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 20;
+    background: var(--c-panel); border: 1px solid var(--c-hair2); border-radius: var(--radius-lg);
+    box-shadow: 0 16px 40px rgba(0,0,0,.5);
+    padding: var(--space-4);
+    display: flex; gap: var(--space-5);
+    opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none;
+    transition: opacity .15s var(--ease-out), transform .15s var(--ease-out);
+  }
+  .popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  @media (max-width: 600px) {
+    .popover {
+      flex-direction: column;
+      position: fixed; top: 50%; left: 50%; right: auto;
+      transform: translate(-50%,-50%) scale(.98);
+      width: min(92vw, 340px); max-height: 86vh; overflow-y: auto;
+    }
+    .popover.open { transform: translate(-50%,-50%) scale(1); }
+  }
+
+  .presets { display: flex; flex-direction: column; gap: 4px; min-width: 128px; border-right: 1px solid var(--c-hair); padding-right: var(--space-4); }
+  @media (max-width: 600px) { .presets { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--c-hair); padding-right: 0; padding-bottom: var(--space-3); } }
+  .preset-btn { text-align: left; background: transparent; border: none; color: var(--c-foam); font-family: var(--font-mono); font-size: 12px; padding: 7px 9px; border-radius: var(--radius-sm); cursor: pointer; }
+  .preset-btn:hover, .preset-btn:focus-visible { background: var(--c-raise); color: var(--c-ink); outline: none; }
+  .preset-btn.active { color: var(--c-cyan); background: #4FBE7A14; }
+
+  .months { display: flex; gap: var(--space-5); }
+  @media (max-width: 600px) { .months { flex-direction: column; gap: var(--space-3); } }
+  .month { width: 240px; }
+  .month-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+  .month-head .name { font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+  .month-head button { background: transparent; border: 1px solid var(--c-hair2); color: var(--c-foam); width: 24px; height: 24px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; line-height: 1; }
+  .month-head button:hover, .month-head button:focus-visible { border-color: var(--c-cyan); color: var(--c-cyan); outline: none; }
+  .month-head .nav-hide { visibility: hidden; }
+
+  table.cal { border-collapse: collapse; width: 100%; }
+  table.cal th { font-family: var(--font-mono); font-size: 9.5px; color: var(--c-mute); font-weight: 500; padding: 2px 0 6px; }
+  table.cal td { padding: 1px; text-align: center; }
+  .day {
+    width: 30px; height: 30px; border: none; background: transparent; color: var(--c-foam);
+    font-family: var(--font-mono); font-size: 12px; border-radius: var(--radius-sm); cursor: pointer;
+    position: relative;
+  }
+  .day:hover:not(.outside):not(.disabled) { background: var(--c-hair); color: var(--c-ink); }
+  .day:focus-visible { outline: 2px solid var(--c-cyan); outline-offset: 1px; z-index: 2; }
+  .day.outside { color: #2A4A3A; cursor: default; }
+  .day.disabled { color: #33503F; cursor: not-allowed; }
+  .day.today::after { content:''; position:absolute; bottom:3px; left:50%; transform:translateX(-50%); width:3px; height:3px; border-radius:50%; background: var(--c-amber); }
+  .day.in-range { background: #4FBE7A1A; color: var(--c-ink); border-radius: 0; }
+  .day.range-start, .day.range-end { background: var(--c-cyan); color: #070F0B; font-weight: 600; }
+  .day.range-start { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+  .day.range-end { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .day.range-start.range-end { border-radius: var(--radius-sm); }
+  .day.preview { background: #4FBE7A10; }
+
+  .popover-footer { display:flex; justify-content:flex-end; gap:8px; margin-top: var(--space-3); grid-column: 1/-1; }
+
+  footer.note { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="section-title-eyebrow">Showcase · UI craft</div>
+    <h1>Date Range Picker</h1>
+    <p>A two-month range picker built from scratch: click-then-click range selection with a live hover preview, full keyboard navigation (arrow keys move within the grid, Page Up/Down jump months, Home/End jump to week edges), and a responsive collapse to a single scrollable month under 600px.</p>
+  </header>
+
+  <div class="field-wrap">
+    <button class="trigger" id="trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="popover">
+      <span id="triggerLabel">Aug 3 – Aug 9, 2026</span>
+      <span class="arrow">▾</span>
+    </button>
+    <div class="popover" id="popover" role="dialog" aria-label="Choose a date range" aria-modal="false" inert>
+      <div class="presets" id="presets" role="group" aria-label="Preset ranges"></div>
+      <div>
+        <div class="months" id="months"></div>
+        <div class="popover-footer">
+          <button class="btn" id="cancelBtn">Cancel</button>
+          <button class="btn active" id="applyBtn">Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="note">Selected range is read out below as a plain sentence — this is the actual state the component holds, not just what's painted on screen: <strong><span id="liveOut">Aug 3 – Aug 9, 2026</span></strong></footer>
+</div>
+
+<script>
+'use strict';
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['S','M','T','W','T','F','S'];
+
+function d(y,m,day){ return new Date(y,m,day); }
+function sameDay(a,b){ return a && b && a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function addMonths(date, n){ return new Date(date.getFullYear(), date.getMonth()+n, 1); }
+function addDays(date, n){ const x=new Date(date); x.setDate(x.getDate()+n); return x; }
+function clampDate(date, lo, hi){ if (date<lo) return new Date(lo); if (date>hi) return new Date(hi); return date; }
+function fmtShort(date){ return MONTH_NAMES[date.getMonth()].slice(0,3)+' '+date.getDate(); }
+function fmtFull(date){ return MONTH_NAMES[date.getMonth()]+' '+date.getDate()+', '+date.getFullYear(); }
+function fmtLabel(a,b){
+  if (!a) return 'Select dates';
+  if (!b || sameDay(a,b)) return fmtFull(a);
+  const sameYear = a.getFullYear()===b.getFullYear();
+  return fmtShort(a)+' – '+ (sameYear ? fmtShort(b) : fmtShort(b)) + ', ' + b.getFullYear();
+}
+
+const today = new Date(); today.setHours(0,0,0,0);
+
+// ---------- state ----------
+let leftMonth = new Date(2026,7,1); // Aug 2026, matches the demo's default range
+let range = { start: d(2026,7,3), end: d(2026,7,9) };
+let pendingRange = { start: range.start, end: range.end };
+let hoverDate = null;
+let activeDate = pendingRange.start || today; // roving tabindex focus target
+let open = false;
+let activePreset = null;
+
+const PRESETS = [
+  { label: 'Today', range: () => [today, today] },
+  { label: 'Last 7 days', range: () => [addDays(today,-6), today] },
+  { label: 'Last 30 days', range: () => [addDays(today,-29), today] },
+  { label: 'This month', range: () => [d(today.getFullYear(),today.getMonth(),1), d(today.getFullYear(),today.getMonth()+1,0)] },
+  { label: 'Last month', range: () => [d(today.getFullYear(),today.getMonth()-1,1), d(today.getFullYear(),today.getMonth(),0)] },
+];
+
+// ---------- rendering ----------
+function buildMonthGrid(monthDate){
+  const y = monthDate.getFullYear(), m = monthDate.getMonth();
+  const first = d(y,m,1);
+  const startOffset = first.getDay();
+  const cells = [];
+  for (let i=0;i<startOffset;i++) cells.push(addDays(first, i-startOffset));
+  const days = new Date(y,m+1,0).getDate();
+  for (let i=1;i<=days;i++) cells.push(d(y,m,i));
+  while (cells.length % 7 !== 0 || cells.length < 42) cells.push(addDays(cells[cells.length-1],1));
+  return cells;
+}
+
+function dayClass(date, monthDate){
+  const cls = ['day'];
+  if (date.getMonth() !== monthDate.getMonth()) cls.push('outside');
+  if (sameDay(date, today)) cls.push('today');
+  const s = pendingRange.start, e = pendingRange.end || (hoverDate && s ? hoverDate : null);
+  const lo = s && e ? (s<e?s:e) : s;
+  const hi = s && e ? (s<e?e:s) : null;
+  if (s && !pendingRange.end && hoverDate){
+    const previewLo = s<hoverDate? s:hoverDate, previewHi = s<hoverDate?hoverDate:s;
+    if (date>=previewLo && date<=previewHi && !sameDay(date,previewLo) && !sameDay(date,previewHi)) cls.push('preview');
+  }
+  if (lo && hi && date>lo && date<hi) cls.push('in-range');
+  if (s && sameDay(date,s)) cls.push('range-start');
+  if (pendingRange.end && sameDay(date,pendingRange.end)) cls.push('range-end');
+  return cls.join(' ');
+}
+
+function renderMonths(){
+  const container = document.getElementById('months');
+  container.innerHTML = '';
+  const isNarrow = window.innerWidth <= 600;
+  const monthsToShow = isNarrow ? [leftMonth] : [leftMonth, addMonths(leftMonth,1)];
+  monthsToShow.forEach((monthDate, idx) => {
+    const wrap = document.createElement('div'); wrap.className='month';
+    const head = document.createElement('div'); head.className='month-head';
+    const prevBtn = document.createElement('button'); prevBtn.textContent='‹'; prevBtn.setAttribute('aria-label','Previous month');
+    prevBtn.className = idx===0 ? '' : 'nav-hide'; prevBtn.tabIndex = idx===0? 0 : -1;
+    prevBtn.addEventListener('click', ()=>{ leftMonth = addMonths(leftMonth,-1); renderMonths(); });
+    const name = document.createElement('span'); name.className='name'; name.textContent = MONTH_NAMES[monthDate.getMonth()]+' '+monthDate.getFullYear();
+    const nextBtn = document.createElement('button'); nextBtn.textContent='›'; nextBtn.setAttribute('aria-label','Next month');
+    nextBtn.className = (idx===monthsToShow.length-1) ? '' : 'nav-hide'; nextBtn.tabIndex = (idx===monthsToShow.length-1)? 0 : -1;
+    nextBtn.addEventListener('click', ()=>{ leftMonth = addMonths(leftMonth,1); renderMonths(); });
+    head.append(prevBtn,name,nextBtn);
+    wrap.appendChild(head);
+
+    const table = document.createElement('table'); table.className='cal';
+    table.setAttribute('role','grid');
+    table.setAttribute('aria-label', MONTH_NAMES[monthDate.getMonth()]+' '+monthDate.getFullYear());
+    const thead = document.createElement('thead'); const trh=document.createElement('tr');
+    DOW.forEach(x=>{ const th=document.createElement('th'); th.textContent=x; th.scope='col'; trh.appendChild(th); });
+    thead.appendChild(trh); table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    const cells = buildMonthGrid(monthDate);
+    for (let w=0; w<cells.length/7; w++){
+      const tr = document.createElement('tr');
+      for (let i=0;i<7;i++){
+        const date = cells[w*7+i];
+        const td = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.className = dayClass(date, monthDate);
+        btn.textContent = date.getDate();
+        btn.setAttribute('aria-label', fmtFull(date));
+        const isOutside = date.getMonth()!==monthDate.getMonth();
+        btn.tabIndex = (sameDay(date, activeDate) && !isOutside) ? 0 : -1;
+        btn.dataset.date = date.getTime();
+        if (isOutside) btn.disabled = true;
+        else {
+          btn.addEventListener('click', ()=> pickDate(date));
+          btn.addEventListener('mouseenter', ()=>{ hoverDate=date; updateDayClasses(); });
+          btn.addEventListener('focus', ()=>{ activeDate=date; hoverDate=date; updateDayClasses(); });
+          btn.addEventListener('keydown', (e)=>onDayKeydown(e, date, monthDate));
+        }
+        td.appendChild(btn); tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+  });
+}
+
+function updateDayClasses(){
+  // lightweight repaint: mutate existing button classes/tabindex in place
+  // rather than tearing down the grid, so hover/focus never invalidates the
+  // element a click or a screen reader is mid-interaction with.
+  document.querySelectorAll('.months .day').forEach(btn=>{
+    if (btn.disabled) return;
+    const date = new Date(parseInt(btn.dataset.date,10));
+    const monthDate = { getMonth: ()=>date.getMonth() }; // same-month by construction for non-outside cells
+    btn.className = dayClass(date, monthDate);
+    btn.tabIndex = sameDay(date, activeDate) ? 0 : -1;
+  });
+}
+
+function onDayKeydown(e, date){
+  const moves = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7 };
+  if (e.key in moves){
+    e.preventDefault();
+    activeDate = addDays(date, moves[e.key]);
+    ensureVisible(activeDate);
+    renderMonths(); focusActive();
+  } else if (e.key === 'Home'){
+    e.preventDefault(); activeDate = addDays(date, -date.getDay()); renderMonths(); focusActive();
+  } else if (e.key === 'End'){
+    e.preventDefault(); activeDate = addDays(date, 6-date.getDay()); renderMonths(); focusActive();
+  } else if (e.key === 'PageUp'){
+    e.preventDefault(); activeDate = addMonths(activeDate, e.shiftKey?-12:-1); leftMonth = addMonths(leftMonth, e.shiftKey?-12:-1); renderMonths(); focusActive();
+  } else if (e.key === 'PageDown'){
+    e.preventDefault(); activeDate = addMonths(activeDate, e.shiftKey?12:1); leftMonth = addMonths(leftMonth, e.shiftKey?12:1); renderMonths(); focusActive();
+  } else if (e.key === 'Enter' || e.key === ' '){
+    e.preventDefault(); pickDate(date);
+  } else if (e.key === 'Escape'){
+    closePopover();
+  }
+}
+function ensureVisible(date){
+  const isNarrow = window.innerWidth <= 600;
+  const span = isNarrow ? 1 : 2;
+  const monthsShown = Array.from({length:span}, (_,i)=>addMonths(leftMonth,i));
+  const inView = monthsShown.some(m=>m.getFullYear()===date.getFullYear() && m.getMonth()===date.getMonth());
+  if (!inView) leftMonth = new Date(date.getFullYear(), date.getMonth(),1);
+}
+function focusActive(){
+  const btns = document.querySelectorAll('.day[tabindex="0"]');
+  if (btns[0]) btns[0].focus();
+}
+
+function pickDate(date){
+  if (!pendingRange.start || pendingRange.end){
+    pendingRange = { start: date, end: null };
+  } else {
+    if (date < pendingRange.start) pendingRange = { start: date, end: pendingRange.start };
+    else pendingRange = { start: pendingRange.start, end: date };
+  }
+  activeDate = date; activePreset = null;
+  highlightPreset(null);
+  renderMonths();
+}
+
+function renderPresets(){
+  const container = document.getElementById('presets');
+  container.innerHTML = '';
+  PRESETS.forEach(p=>{
+    const btn = document.createElement('button');
+    btn.className='preset-btn'; btn.textContent=p.label; btn.setAttribute('role','button');
+    btn.addEventListener('click', ()=>{
+      const [s,e] = p.range();
+      pendingRange = {start:s, end:e};
+      activeDate = s; leftMonth = new Date(s.getFullYear(), s.getMonth(),1);
+      activePreset = p.label;
+      highlightPreset(p.label);
+      renderMonths();
+    });
+    container.appendChild(btn);
+  });
+}
+function highlightPreset(label){
+  document.querySelectorAll('.preset-btn').forEach(b=> b.classList.toggle('active', b.textContent===label));
+}
+
+// ---------- popover open/close ----------
+const trigger = document.getElementById('trigger');
+const popover = document.getElementById('popover');
+
+function openPopover(){
+  open = true;
+  popover.classList.add('open');
+  popover.inert = false;
+  trigger.setAttribute('aria-expanded','true');
+  pendingRange = { ...range };
+  renderMonths();
+  requestAnimationFrame(()=>{ const f=document.querySelector('.day[tabindex="0"]'); if(f) f.focus(); });
+  document.addEventListener('mousedown', onOutsideClick, true);
+  document.addEventListener('keydown', onGlobalKeydown, true);
+}
+function closePopover(){
+  open = false;
+  popover.classList.remove('open');
+  popover.inert = true;
+  trigger.setAttribute('aria-expanded','false');
+  document.removeEventListener('mousedown', onOutsideClick, true);
+  document.removeEventListener('keydown', onGlobalKeydown, true);
+  trigger.focus();
+}
+function onOutsideClick(e){ if (!popover.contains(e.target) && e.target!==trigger) closePopover(); }
+function onGlobalKeydown(e){ if (e.key==='Escape') closePopover(); }
+
+trigger.addEventListener('click', ()=> open ? closePopover() : openPopover());
+document.getElementById('cancelBtn').addEventListener('click', closePopover);
+document.getElementById('applyBtn').addEventListener('click', ()=>{
+  if (pendingRange.start){
+    range = { start: pendingRange.start, end: pendingRange.end || pendingRange.start };
+    document.getElementById('triggerLabel').textContent = fmtLabel(range.start, range.end);
+    document.getElementById('liveOut').textContent = fmtLabel(range.start, range.end);
+  }
+  closePopover();
+});
+
+renderPresets();
+window.addEventListener('resize', ()=>{ if(open) renderMonths(); });
+</script>
+</body>
+</html>

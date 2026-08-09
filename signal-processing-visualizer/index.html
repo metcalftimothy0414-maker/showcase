@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Detection Visualizer</title>
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
+  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; }
+  header p { color: var(--c-foam); font-size: 13.5px; max-width: 680px; line-height: 1.55; margin: 0 0 var(--space-5); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); align-items: flex-end; margin-bottom: var(--space-5); }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--c-mute); text-transform: uppercase; }
+  input[type=range] { width: 160px; accent-color: var(--c-cyan); }
+  .runbar { display: flex; gap: 6px; margin-left: auto; }
+
+  .stats { display: flex; gap: var(--space-5); margin-bottom: var(--space-4); font-family: var(--font-mono); font-size: 13px; color: var(--c-foam); flex-wrap: wrap; }
+  .stats b { color: var(--c-ink); font-size: 15px; }
+  .stats .pd b { color: var(--c-lime); } .stats .pfa b { color: var(--c-coral); }
+
+  canvas { display: block; width: 100%; border-radius: var(--radius-md); background: var(--c-raise); }
+  .panel h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--c-cyan-dim); text-transform: uppercase; margin: var(--space-4) 0 var(--space-2); }
+  .panel h3:first-child { margin-top: 0; }
+  #time { height: 110px; }
+  #spectrum { height: 340px; }
+  .legend { display:flex; gap: var(--space-4); font-family: var(--font-mono); font-size: 11px; color: var(--c-mute); margin-top: 6px; }
+  .legend span::before { content:''; display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align: -1px; }
+  .lg-target::before { background: var(--c-violet); } .lg-tp::before { background: var(--c-lime); }
+  .lg-fa::before { background: var(--c-coral); } .lg-thresh::before { background: var(--c-amber); }
+  footer { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="section-title-eyebrow">Showcase · hand-rolled DSP</div>
+    <h1>Signal Detection Visualizer</h1>
+    <p>A synthetic tone-in-noise detection problem, worked with a hand-rolled radix-2 FFT and a fixed-threshold energy detector — the same detection-theory tradeoff (probability of detection vs. false-alarm rate) that underlies any real narrowband detection system, demonstrated here on entirely synthetic signals with no system-specific parameters.</p>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="targets">Targets</label>
+      <div class="stepper" style="display:flex;align-items:center;gap:6px;">
+        <button class="btn" id="tMinus" aria-label="Fewer target tones">−</button>
+        <span class="mono" id="tVal" style="width:16px;text-align:center;">2</span>
+        <button class="btn" id="tPlus" aria-label="More target tones">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="snr">SNR: <span id="snrVal" class="mono">6 dB</span></label>
+      <input type="range" id="snr" min="-10" max="24" value="6">
+    </div>
+    <div class="field">
+      <label for="thresh">Threshold: <span id="threshVal" class="mono">−16 dB</span></label>
+      <input type="range" id="thresh" min="-40" max="5" value="-16">
+    </div>
+    <div class="runbar">
+      <button class="btn active" id="playBtn">Pause</button>
+      <button class="btn" id="resetBtn">Reset stats</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <span class="pd">P(detection) <b id="statPd">–</b></span>
+    <span class="pfa">P(false alarm) <b id="statPfa">–</b></span>
+    <span>Trials <b id="statN">0</b></span>
+  </div>
+
+  <div class="panel">
+    <h3>Time domain (current draw, first 200 of 1024 samples)</h3>
+    <canvas id="time" role="img" aria-label="Time-domain plot of the synthetic waveform, signal tones plus Gaussian noise"></canvas>
+  </div>
+  <div class="panel">
+    <h3>Frequency domain — 1024-point FFT, Hann window, magnitude in dB</h3>
+    <canvas id="spectrum" role="img" aria-label="FFT magnitude spectrum with a detection threshold line, true target frequencies, and detected bins colored by true positive or false alarm"></canvas>
+    <div class="legend">
+      <span class="lg-target">true target frequency</span>
+      <span class="lg-thresh">detection threshold</span>
+      <span class="lg-tp">detected (true positive)</span>
+      <span class="lg-fa">detected (false alarm)</span>
+    </div>
+  </div>
+
+  <footer>FFT is a from-scratch iterative radix-2 Cooley–Tukey implementation (N=1024, bit-reversal permutation, no library). Each animation frame draws a fresh Gaussian noise realization, re-runs the FFT, and classifies every bin above the threshold as a true positive (within one bin of a real target) or a false alarm — Pd/Pfa readouts are a running Monte Carlo average over the last 300 trials, updating live as you move the SNR or threshold sliders.</footer>
+</div>
+
+<script>
+'use strict';
+const N = 1024, FS = 1024; // 1 Hz per bin, 0..512 Hz Nyquist
+
+// ---------- hand-rolled radix-2 FFT ----------
+function fft(re, im){
+  const n = re.length;
+  // bit-reversal permutation
+  for (let i=1, j=0; i<n; i++){
+    let bit = n>>1;
+    for (; j&bit; bit>>=1) j ^= bit;
+    j ^= bit;
+    if (i<j){ [re[i],re[j]]=[re[j],re[i]]; [im[i],im[j]]=[im[j],im[i]]; }
+  }
+  for (let len=2; len<=n; len<<=1){
+    const ang = -2*Math.PI/len;
+    const wRe = Math.cos(ang), wIm = Math.sin(ang);
+    for (let i=0; i<n; i+=len){
+      let curRe=1, curIm=0;
+      for (let j=0; j<len/2; j++){
+        const uRe=re[i+j], uIm=im[i+j];
+        const vRe=re[i+j+len/2]*curRe - im[i+j+len/2]*curIm;
+        const vIm=re[i+j+len/2]*curIm + im[i+j+len/2]*curRe;
+        re[i+j]=uRe+vRe; im[i+j]=uIm+vIm;
+        re[i+j+len/2]=uRe-vRe; im[i+j+len/2]=uIm-vIm;
+        const nRe = curRe*wRe - curIm*wIm, nIm = curRe*wIm + curIm*wRe;
+        curRe=nRe; curIm=nIm;
+      }
+    }
+  }
+}
+
+function hann(n){ const w=new Float64Array(n); for(let i=0;i<n;i++) w[i]=0.5-0.5*Math.cos(2*Math.PI*i/(n-1)); return w; }
+const HANN = hann(N);
+
+// ---------- state ----------
+let numTargets = 2;
+let targetFreqs = [90, 210, 330]; // Hz, used up to numTargets
+let snrDb = 6, threshDb = -16;
+let playing = true;
+let statN = 0, pdHits = 0, pfaHits = 0, pfaOpportunities = 0;
+const HISTORY = 300;
+let trialLog = []; // {pd:0/1 per target avg, faCount, faOpp}
+
+function genFrame(){
+  const re = new Float64Array(N), im = new Float64Array(N);
+  const amp = 1.0;
+  const noiseStd = amp / Math.pow(10, snrDb/20);
+  const raw = new Float64Array(N);
+  for (let n=0;n<N;n++){
+    let s = 0;
+    for (let k=0;k<numTargets;k++) s += amp*Math.sin(2*Math.PI*targetFreqs[k]*n/FS);
+    // Box-Muller Gaussian noise
+    const u1=Math.random()||1e-9, u2=Math.random();
+    const g = Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+    s += g*noiseStd;
+    raw[n]=s;
+    re[n] = s*HANN[n]; im[n]=0;
+  }
+  fft(re,im);
+  const halfN = N/2;
+  const magDb = new Float64Array(halfN);
+  for (let k=0;k<halfN;k++){
+    const mag = Math.sqrt(re[k]*re[k]+im[k]*im[k])/(N/2);
+    magDb[k] = 20*Math.log10(mag+1e-12);
+  }
+  return { raw, magDb };
+}
+
+function classify(magDb){
+  const halfN = magDb.length;
+  const targetBins = new Set();
+  for (let k=0;k<numTargets;k++) targetBins.add(Math.round(targetFreqs[k]));
+  let detectedTargets = 0;
+  let faCount = 0, faOpp = 0;
+  const detections = []; // {bin, isTP}
+  for (let bin=0; bin<halfN; bin++){
+    const isTargetBin = [...targetBins].some(t=>Math.abs(t-bin)<=1);
+    if (!isTargetBin) faOpp++;
+    if (magDb[bin] >= threshDb){
+      if (isTargetBin) detections.push({bin, isTP:true});
+      else { detections.push({bin, isTP:false}); faCount++; }
+    }
+  }
+  for (const t of targetBins){
+    let hit=false;
+    for (let b=t-1;b<=t+1;b++) if (magDb[b]!==undefined && magDb[b]>=threshDb) hit=true;
+    if (hit) detectedTargets++;
+  }
+  const pd = detectedTargets/numTargets;
+  const pfa = faOpp>0 ? faCount/faOpp : 0;
+  return { detections, pd, pfa, targetBins };
+}
+
+// ---------- rendering ----------
+const timeCv = document.getElementById('time'), specCv = document.getElementById('spectrum');
+function fitCanvas(cv){
+  const rect = cv.getBoundingClientRect();
+  const dpr = window.devicePixelRatio||1;
+  cv.width = Math.round(rect.width*dpr); cv.height = Math.round(rect.height*dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:rect.width, h:rect.height, ctx};
+}
+
+function drawTime(raw){
+  const {w,h,ctx} = fitCanvas(timeCv);
+  ctx.clearRect(0,0,w,h);
+  const M = 200, pad=10;
+  ctx.beginPath();
+  for (let i=0;i<M;i++){
+    const x = pad + (w-2*pad)*i/(M-1);
+    const y = h/2 - raw[i]*(h/2-pad)/3.5;
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle='#4FBE7A'; ctx.lineWidth=1.3; ctx.stroke();
+  ctx.strokeStyle='#1E3D2E'; ctx.beginPath(); ctx.moveTo(pad,h/2); ctx.lineTo(w-pad,h/2); ctx.stroke();
+}
+
+function drawSpectrum(magDb, result){
+  const {w,h,ctx} = fitCanvas(specCv);
+  ctx.clearRect(0,0,w,h);
+  const pad=32, halfN=magDb.length;
+  const minDb=-50, maxDb=10;
+  const toY = db => pad + (h-2*pad)*(1-(db-minDb)/(maxDb-minDb));
+  const toX = bin => pad + (w-2*pad)*bin/halfN;
+
+  // grid
+  ctx.strokeStyle='#1E3D2E'; ctx.lineWidth=1; ctx.font='10px IBM Plex Mono, monospace'; ctx.fillStyle='#6F8B79';
+  for (let db=minDb; db<=maxDb; db+=10){
+    const y=toY(db);
+    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(w-pad,y); ctx.stroke();
+    ctx.fillText(db+'dB', 2, y+3);
+  }
+  for (let f=0; f<=halfN; f+=100){
+    const x=toX(f);
+    ctx.fillText(f+'Hz', x-10, h-6);
+  }
+
+  // spectrum trace
+  ctx.beginPath();
+  for (let k=0;k<halfN;k++){
+    const x=toX(k), y=toY(magDb[k]);
+    if (k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle='#AFC7B7'; ctx.lineWidth=1; ctx.stroke();
+
+  // threshold line
+  const ty = toY(threshDb);
+  ctx.strokeStyle='#E8B94A'; ctx.setLineDash([5,4]); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(pad,ty); ctx.lineTo(w-pad,ty); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // true target markers
+  ctx.strokeStyle='#E8B94A';
+  for (let k=0;k<numTargets;k++){
+    const x = toX(targetFreqs[k]);
+    ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,h-pad); ctx.setLineDash([2,3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // detections
+  for (const d of result.detections){
+    const x=toX(d.bin), y=toY(magDb[d.bin]);
+    ctx.beginPath(); ctx.arc(x,y,3.5,0,Math.PI*2);
+    ctx.fillStyle = d.isTP ? '#9FD16B' : '#C1573B';
+    ctx.fill();
+  }
+}
+
+function updateStats(){
+  document.getElementById('statPd').textContent = statN ? (pdHits/statN*100).toFixed(1)+'%' : '–';
+  document.getElementById('statPfa').textContent = statN ? (pfaHits/statN*100).toFixed(2)+'%' : '–';
+  document.getElementById('statN').textContent = statN;
+}
+
+function tick(){
+  if (playing){
+    const {raw, magDb} = genFrame();
+    const result = classify(magDb);
+    drawTime(raw);
+    drawSpectrum(magDb, result);
+    trialLog.push({pd: result.pd, pfa: result.pfa});
+    if (trialLog.length>HISTORY) trialLog.shift();
+    const avgPd = trialLog.reduce((s,t)=>s+t.pd,0)/trialLog.length;
+    const avgPfa = trialLog.reduce((s,t)=>s+t.pfa,0)/trialLog.length;
+    statN = trialLog.length; pdHits = avgPd*statN; pfaHits = avgPfa*statN;
+    updateStats();
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------- controls ----------
+document.getElementById('snr').addEventListener('input', e=>{
+  snrDb = parseInt(e.target.value);
+  document.getElementById('snrVal').textContent = snrDb+' dB';
+});
+document.getElementById('thresh').addEventListener('input', e=>{
+  threshDb = parseInt(e.target.value);
+  document.getElementById('threshVal').textContent = threshDb+' dB';
+});
+document.getElementById('tMinus').addEventListener('click', ()=>{ numTargets=Math.max(1,numTargets-1); document.getElementById('tVal').textContent=numTargets; trialLog=[]; });
+document.getElementById('tPlus').addEventListener('click', ()=>{ numTargets=Math.min(3,numTargets+1); document.getElementById('tVal').textContent=numTargets; trialLog=[]; });
+document.getElementById('playBtn').addEventListener('click', e=>{
+  playing=!playing; e.target.textContent = playing?'Pause':'Play'; e.target.classList.toggle('active', playing);
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{ trialLog=[]; statN=0; pdHits=0; pfaHits=0; updateStats(); });
+
+window.addEventListener('resize', ()=>{});
+updateStats();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probability Calibration Explorer</title>
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
+  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; }
+  header p { color: var(--c-foam); font-size: 13.5px; max-width: 680px; line-height: 1.55; margin: 0 0 var(--space-5); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); align-items: flex-end; margin-bottom: var(--space-5); }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--c-mute); text-transform: uppercase; }
+  input[type=range] { width: 170px; accent-color: var(--c-cyan); }
+  .presets { display: flex; gap: 6px; margin-left: auto; }
+
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--space-4); align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  canvas { display: block; width: 100%; border-radius: var(--radius-md); background: var(--c-raise); }
+  #reliability { height: 420px; }
+  #hist { height: 100px; margin-top: var(--space-2); }
+  .panel h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--c-cyan-dim); text-transform: uppercase; margin: var(--space-4) 0 var(--space-2); }
+  .panel h3:first-child { margin-top: 0; }
+
+  .decomp { display: flex; flex-direction: column; gap: var(--space-3); }
+  .decomp-row { display: flex; align-items: center; gap: var(--space-3); }
+  .decomp-row .label { width: 96px; font-family: var(--font-mono); font-size: 11px; color: var(--c-foam); }
+  .decomp-row .bar-track { flex: 1; height: 16px; background: var(--c-hair); border-radius: 3px; overflow: hidden; }
+  .decomp-row .bar-fill { height: 100%; border-radius: 3px; transition: width .3s var(--ease-out); }
+  .decomp-row .num { width: 64px; text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--c-ink); }
+  .fill-rel { background: var(--c-coral); } .fill-res { background: var(--c-lime); } .fill-unc { background: var(--c-mute); }
+
+  .bigscore { font-family: var(--font-display); font-size: 46px; font-weight: 700; color: var(--c-ink); }
+  .checkrow { font-family: var(--font-mono); font-size: 11px; color: var(--c-mute); margin-top: var(--space-2); }
+  footer { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="section-title-eyebrow">Showcase · forecast evaluation</div>
+    <h1>Probability Calibration Explorer</h1>
+    <p>Ground truth: P(event) = x for x drawn uniformly on [0,1]. A synthetic forecaster predicts p = clamp(slope·x + bias, 0, 1) — drag the sliders to make it overconfident, underconfident, or biased, and watch the reliability diagram and the reliability/resolution/uncertainty decomposition of the Brier score respond live.</p>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="slope">Sharpness (slope): <span id="slopeVal" class="mono">1.00</span></label>
+      <input type="range" id="slope" min="20" max="220" value="100">
+    </div>
+    <div class="field">
+      <label for="bias">Bias: <span id="biasVal" class="mono">+0.00</span></label>
+      <input type="range" id="bias" min="-40" max="40" value="0">
+    </div>
+    <div class="field">
+      <label for="squash">Overconfidence (squash toward 0/1): <span id="squashVal" class="mono">0.0</span></label>
+      <input type="range" id="squash" min="0" max="80" value="0">
+    </div>
+    <div class="field">
+      <label for="n">Sample size: <span id="nVal" class="mono">2000</span></label>
+      <input type="range" id="n" min="200" max="5000" value="2000" step="100">
+    </div>
+    <div class="presets">
+      <button class="btn active" id="pPerfect">Perfect</button>
+      <button class="btn" id="pOver">Overconfident</button>
+      <button class="btn" id="pUnder">Underconfident</button>
+      <button class="btn" id="pBiased">Biased</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>Reliability diagram — 12 bins by forecast probability</h3>
+      <canvas id="reliability" role="img" aria-label="Reliability diagram plotting observed frequency against mean forecast per bin, with a diagonal line marking perfect calibration"></canvas>
+      <h3>Forecast distribution (sharpness)</h3>
+      <canvas id="hist" role="img" aria-label="Histogram of forecast probabilities"></canvas>
+    </div>
+    <div class="panel">
+      <h3>Brier score</h3>
+      <div class="bigscore mono" id="bsTotal">–</div>
+      <div class="checkrow">= Reliability − Resolution + Uncertainty <span id="bsCheck"></span></div>
+      <h3 style="margin-top:20px;">Murphy decomposition</h3>
+      <div class="decomp">
+        <div class="decomp-row"><span class="label">Reliability</span><div class="bar-track"><div class="bar-fill fill-rel" id="barRel"></div></div><span class="num mono" id="numRel">–</span></div>
+        <div class="decomp-row"><span class="label">Resolution</span><div class="bar-track"><div class="bar-fill fill-res" id="barRes"></div></div><span class="num mono" id="numRes">–</span></div>
+        <div class="decomp-row"><span class="label">Uncertainty</span><div class="bar-track"><div class="bar-fill fill-unc" id="barUnc"></div></div><span class="num mono" id="numUnc">–</span></div>
+      </div>
+      <p class="section-note" style="margin-top:16px;">Lower reliability is better (it's a penalty term — 0 means every bin's average forecast matches its observed frequency). Higher resolution is better (it means forecasts actually discriminate between outcomes, not just predict the base rate). Uncertainty is fixed by the outcome distribution alone and doesn't change with the forecaster.</p>
+    </div>
+  </div>
+
+  <footer>Brier score and its reliability/resolution/uncertainty decomposition (Murphy, 1973) are computed directly from the sampled forecast/outcome pairs each time a slider moves — no canned dataset. The identity BS = Reliability − Resolution + Uncertainty is recomputed both ways each frame and displayed as a live self-check.</footer>
+</div>
+
+<script>
+'use strict';
+let slope = 1.0, bias = 0.0, squash = 0, n = 2000;
+
+function squashFn(p, s){ // pushes p toward 0/1 as s increases (models overconfidence)
+  if (s<=0) return p;
+  const k = 1 + s*4;
+  const centered = p-0.5;
+  const sq = Math.sign(centered)*Math.pow(Math.abs(centered)*2, 1/(1+k))/2;
+  return Math.min(1, Math.max(0, sq+0.5));
+}
+
+function sample(){
+  const xs=[], ys=[], ps=[];
+  for (let i=0;i<n;i++){
+    const x = Math.random();
+    const y = Math.random()<x ? 1 : 0;
+    let p = slope*x + bias;
+    p = Math.min(1, Math.max(0, p));
+    p = squashFn(p, squash);
+    xs.push(x); ys.push(y); ps.push(p);
+  }
+  return {xs,ys,ps};
+}
+
+function decompose(ps, ys){
+  const K=12;
+  const bins = Array.from({length:K}, ()=>({n:0,sp:0,sy:0}));
+  for (let i=0;i<ps.length;i++){
+    let k = Math.min(K-1, Math.floor(ps[i]*K));
+    bins[k].n++; bins[k].sp+=ps[i]; bins[k].sy+=ys[i];
+  }
+  const N = ps.length;
+  const oBar = ys.reduce((a,b)=>a+b,0)/N;
+  let reliability=0, resolution=0;
+  const binStats = bins.map(b=>{
+    if (b.n===0) return null;
+    const pBar = b.sp/b.n, oK = b.sy/b.n;
+    reliability += b.n*(pBar-oK)**2;
+    resolution += b.n*(oK-oBar)**2;
+    return { n:b.n, pBar, oK };
+  });
+  reliability/=N; resolution/=N;
+  const uncertainty = oBar*(1-oBar);
+  let bsDirect=0;
+  for (let i=0;i<ps.length;i++) bsDirect += (ps[i]-ys[i])**2;
+  bsDirect/=N;
+  const bsFromDecomp = reliability - resolution + uncertainty;
+  return { binStats, reliability, resolution, uncertainty, bsDirect, bsFromDecomp };
+}
+
+function fitCanvas(cv){
+  const rect = cv.getBoundingClientRect();
+  const dpr = window.devicePixelRatio||1;
+  cv.width = Math.round(rect.width*dpr); cv.height = Math.round(rect.height*dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:rect.width, h:rect.height, ctx};
+}
+
+function drawReliability(binStats){
+  const cv = document.getElementById('reliability');
+  const {w,h,ctx} = fitCanvas(cv);
+  ctx.clearRect(0,0,w,h);
+  const pad=40;
+  const toX = v => pad + (w-2*pad)*v;
+  const toY = v => h-pad - (h-2*pad)*v;
+
+  ctx.strokeStyle='#1E3D2E'; ctx.lineWidth=1; ctx.font='10px IBM Plex Mono, monospace'; ctx.fillStyle='#6F8B79';
+  for (let g=0; g<=10; g++){
+    const v=g/10;
+    ctx.beginPath(); ctx.moveTo(toX(v),pad); ctx.lineTo(toX(v),h-pad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad,toY(v)); ctx.lineTo(w-pad,toY(v)); ctx.stroke();
+    ctx.fillText(v.toFixed(1), toX(v)-8, h-pad+14);
+    ctx.fillText(v.toFixed(1), pad-28, toY(v)+3);
+  }
+  ctx.fillStyle='#AFC7B7'; ctx.font='11px IBM Plex Mono, monospace';
+  ctx.fillText('mean forecast →', w-pad-90, h-8);
+  ctx.save(); ctx.translate(12,pad+40); ctx.rotate(-Math.PI/2); ctx.fillText('observed frequency →',0,0); ctx.restore();
+
+  // diagonal = perfect calibration
+  ctx.strokeStyle='#2C5A43'; ctx.setLineDash([5,4]); ctx.lineWidth=1.3;
+  ctx.beginPath(); ctx.moveTo(toX(0),toY(0)); ctx.lineTo(toX(1),toY(1)); ctx.stroke(); ctx.setLineDash([]);
+
+  const maxN = Math.max(...binStats.filter(Boolean).map(b=>b.n), 1);
+  // connecting line
+  ctx.beginPath(); let started=false;
+  binStats.forEach(b=>{ if(!b) return; const x=toX(b.pBar), y=toY(b.oK); if(!started){ctx.moveTo(x,y);started=true;} else ctx.lineTo(x,y); });
+  ctx.strokeStyle='#4FBE7A'; ctx.lineWidth=1.5; ctx.stroke();
+
+  binStats.forEach(b=>{
+    if(!b) return;
+    const x=toX(b.pBar), y=toY(b.oK);
+    const r = 3 + 9*Math.sqrt(b.n/maxN);
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle='#4FBE7A44'; ctx.fill();
+    ctx.strokeStyle='#4FBE7A'; ctx.lineWidth=1.4; ctx.stroke();
+  });
+}
+
+function drawHist(ps){
+  const cv = document.getElementById('hist');
+  const {w,h,ctx} = fitCanvas(cv);
+  ctx.clearRect(0,0,w,h);
+  const K=30, counts=new Array(K).fill(0);
+  ps.forEach(p=>counts[Math.min(K-1,Math.floor(p*K))]++);
+  const maxC = Math.max(...counts,1);
+  const bw = w/K;
+  counts.forEach((c,i)=>{
+    const bh = (h-4)*c/maxC;
+    ctx.fillStyle = '#4FBE7A77';
+    ctx.fillRect(i*bw+1, h-bh, bw-2, bh);
+  });
+}
+
+function render(){
+  const {ps, ys} = sample();
+  const d = decompose(ps, ys);
+  drawReliability(d.binStats);
+  drawHist(ps);
+  document.getElementById('bsTotal').textContent = d.bsDirect.toFixed(4);
+  document.getElementById('bsCheck').textContent = ' (decomposition gives ' + d.bsFromDecomp.toFixed(4) + ')';
+  const maxBar = Math.max(d.reliability, d.resolution, d.uncertainty, 0.01);
+  document.getElementById('barRel').style.width = (d.reliability/maxBar*100)+'%';
+  document.getElementById('barRes').style.width = (d.resolution/maxBar*100)+'%';
+  document.getElementById('barUnc').style.width = (d.uncertainty/maxBar*100)+'%';
+  document.getElementById('numRel').textContent = d.reliability.toFixed(4);
+  document.getElementById('numRes').textContent = d.resolution.toFixed(4);
+  document.getElementById('numUnc').textContent = d.uncertainty.toFixed(4);
+}
+
+function setActivePreset(id){
+  ['pPerfect','pOver','pUnder','pBiased'].forEach(x=>document.getElementById(x).classList.toggle('active', x===id));
+}
+function syncSliders(){
+  document.getElementById('slope').value = Math.round(slope*100);
+  document.getElementById('slopeVal').textContent = slope.toFixed(2);
+  document.getElementById('bias').value = Math.round(bias*100);
+  document.getElementById('biasVal').textContent = (bias>=0?'+':'')+bias.toFixed(2);
+  document.getElementById('squash').value = Math.round(squash*80);
+  document.getElementById('squashVal').textContent = squash.toFixed(1);
+}
+
+document.getElementById('slope').addEventListener('input', e=>{ slope=parseInt(e.target.value)/100; document.getElementById('slopeVal').textContent=slope.toFixed(2); setActivePreset(null); render(); });
+document.getElementById('bias').addEventListener('input', e=>{ bias=parseInt(e.target.value)/100; document.getElementById('biasVal').textContent=(bias>=0?'+':'')+bias.toFixed(2); setActivePreset(null); render(); });
+document.getElementById('squash').addEventListener('input', e=>{ squash=parseInt(e.target.value)/80; document.getElementById('squashVal').textContent=squash.toFixed(1); setActivePreset(null); render(); });
+document.getElementById('n').addEventListener('input', e=>{ n=parseInt(e.target.value); document.getElementById('nVal').textContent=n; render(); });
+
+document.getElementById('pPerfect').addEventListener('click', ()=>{ slope=1;bias=0;squash=0; syncSliders(); setActivePreset('pPerfect'); render(); });
+document.getElementById('pOver').addEventListener('click', ()=>{ slope=1;bias=0;squash=0.6; syncSliders(); setActivePreset('pOver'); render(); });
+document.getElementById('pUnder').addEventListener('click', ()=>{ slope=0.4;bias=0.3;squash=0; syncSliders(); setActivePreset('pUnder'); render(); });
+document.getElementById('pBiased').addEventListener('click', ()=>{ slope=1;bias=0.25;squash=0; syncSliders(); setActivePreset('pBiased'); render(); });
+
+window.addEventListener('resize', render);
+render();
+
+// ---- runnable self-check (ponytail: smallest thing that fails if the decomposition math breaks) ----
+(function selfCheck(){
+  const {ps, ys} = (function(){ const xs=[],ys=[],ps=[]; for(let i=0;i<20000;i++){const x=Math.random(); ys.push(Math.random()<x?1:0); ps.push(x);} return {xs,ys,ps}; })();
+  const d = decompose(ps, ys);
+  console.assert(Math.abs(d.bsDirect - d.bsFromDecomp) < 0.01, 'Brier decomposition self-check failed', d);
+})();
+</script>
+</body>
+</html>

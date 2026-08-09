@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural Network Visualizer</title>
+<link rel="stylesheet" href="../_shared/tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-6) var(--space-4) 60px; }
+  header h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; margin: 0 0 4px; letter-spacing: .01em; }
+  header p { color: var(--c-foam); font-size: 13.5px; max-width: 640px; line-height: 1.55; margin: 0 0 var(--space-5); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: flex-end; margin-bottom: var(--space-5); }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--c-mute); text-transform: uppercase; }
+  select, input[type=range] { accent-color: var(--c-cyan); }
+  select { background: var(--c-raise); color: var(--c-ink); border: 1px solid var(--c-hair2); border-radius: var(--radius-md); padding: 5px 8px; font-family: var(--font-mono); font-size: 12px; }
+  input[type=range] { width: 130px; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button { width: 24px; height: 24px; border-radius: var(--radius-sm); }
+  .stepper .val { font-family: var(--font-mono); font-size: 13px; width: 18px; text-align: center; }
+  .runbar { display: flex; gap: 6px; margin-left: auto; }
+  .runbar button { min-width: 64px; }
+
+  .stats { display: flex; gap: var(--space-5); margin-bottom: var(--space-4); font-family: var(--font-mono); font-size: 12px; color: var(--c-foam); flex-wrap: wrap; }
+  .stats b { color: var(--c-ink); }
+
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-4); }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  canvas { display: block; width: 100%; border-radius: var(--radius-md); }
+  #boundary { background: var(--c-raise); cursor: default; }
+  #network { background: var(--c-raise); }
+  #loss { background: var(--c-raise); margin-top: var(--space-4); height: 160px; }
+  .panel h3 { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--c-cyan-dim); text-transform: uppercase; margin: 0 0 var(--space-2); }
+  footer { margin-top: var(--space-6); font-size: 12px; color: var(--c-mute); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="section-title-eyebrow">Showcase · hand-rolled ML</div>
+    <h1>Neural Network Visualizer</h1>
+    <p>A fully-connected network trained live in the browser with backpropagation implemented from scratch — no TensorFlow.js, no ML library, just matrix math. Watch the decision boundary form as gradient descent runs.</p>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="dataset">Dataset</label>
+      <select id="dataset">
+        <option value="xor">XOR clusters</option>
+        <option value="circle">Circle</option>
+        <option value="moons">Two moons</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Hidden layers</label>
+      <div class="stepper">
+        <button class="btn" id="layersMinus" aria-label="Fewer hidden layers">−</button>
+        <span class="val mono" id="layersVal">2</span>
+        <button class="btn" id="layersPlus" aria-label="More hidden layers">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Neurons / layer</label>
+      <div class="stepper">
+        <button class="btn" id="neuronsMinus" aria-label="Fewer neurons per layer">−</button>
+        <span class="val mono" id="neuronsVal">5</span>
+        <button class="btn" id="neuronsPlus" aria-label="More neurons per layer">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="lr">Learning rate: <span id="lrVal" class="mono">0.30</span></label>
+      <input type="range" id="lr" min="1" max="60" value="30">
+    </div>
+    <div class="field">
+      <label for="speed">Steps / frame: <span id="speedVal" class="mono">1</span></label>
+      <input type="range" id="speed" min="1" max="12" value="1">
+    </div>
+    <div class="runbar">
+      <button class="btn" id="stepBtn">Step</button>
+      <button class="btn active" id="playBtn">Pause</button>
+      <button class="btn" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <span>Epoch <b id="statEpoch">0</b></span>
+    <span>Loss <b id="statLoss">–</b></span>
+    <span>Accuracy <b id="statAcc">–</b></span>
+    <span>Params <b id="statParams">–</b></span>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>Decision boundary</h3>
+      <canvas id="boundary" width="600" height="480" role="img" aria-label="Scatter plot of the training data with the model's current decision boundary drawn as a colored region"></canvas>
+    </div>
+    <div class="panel">
+      <h3>Network — edge color shows weight sign, thickness shows magnitude</h3>
+      <canvas id="network" width="560" height="480" role="img" aria-label="Diagram of the network's current layer weights, animated as it trains"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Loss curve</h3>
+    <canvas id="loss" width="1200" height="160" role="img" aria-label="Line chart of training loss over epochs"></canvas>
+  </div>
+
+  <footer>All math (forward pass, backpropagation, gradient descent) is implemented in this file — see the <code>NN</code> class. Tanh hidden activations, sigmoid output, binary cross-entropy loss, full-batch gradient descent re-run each step.</footer>
+</div>
+
+<script>
+'use strict';
+
+// ---------- toy datasets ----------
+function makeDataset(kind, n = 160) {
+  const pts = [];
+  const rnd = (a,b)=>a+Math.random()*(b-a);
+  if (kind === 'xor') {
+    for (let i=0;i<n;i++){
+      const qx = Math.random()<0.5?-1:1, qy = Math.random()<0.5?-1:1;
+      const x = qx*rnd(0.15,0.85), y = qy*rnd(0.15,0.85);
+      pts.push({x,y,label: (qx*qy>0)?1:0});
+    }
+  } else if (kind === 'circle') {
+    for (let i=0;i<n;i++){
+      const a = rnd(0,Math.PI*2), r = rnd(0,1);
+      const x = Math.cos(a)*r, y = Math.sin(a)*r;
+      pts.push({x,y,label: r<0.5?1:0});
+    }
+  } else { // moons
+    for (let i=0;i<n;i++){
+      const top = Math.random()<0.5;
+      const t = rnd(0, Math.PI);
+      let x,y;
+      if (top){ x = Math.cos(t)*0.8-0.2; y = Math.sin(t)*0.8-0.15; }
+      else { x = 1-Math.cos(t)*0.8-0.2; y = 1-Math.sin(t)*0.8-0.55; }
+      x += rnd(-0.06,0.06); y += rnd(-0.06,0.06);
+      pts.push({x,y,label: top?1:0});
+    }
+  }
+  return pts;
+}
+
+// ---------- hand-rolled dense network ----------
+function randInit(rows, cols, scale){
+  const m = [];
+  for (let i=0;i<rows;i++){ const row=[]; for(let j=0;j<cols;j++) row.push((Math.random()*2-1)*scale); m.push(row); }
+  return m;
+}
+function zeros(n){ return new Array(n).fill(0); }
+
+class NN {
+  constructor(sizes){ // e.g. [2,5,5,1]
+    this.sizes = sizes;
+    this.W = []; this.b = [];
+    for (let l=0; l<sizes.length-1; l++){
+      const scale = Math.sqrt(2/(sizes[l]+sizes[l+1]));
+      this.W.push(randInit(sizes[l+1], sizes[l], scale));
+      this.b.push(zeros(sizes[l+1]));
+    }
+  }
+  static tanh(x){ return Math.tanh(x); }
+  static sigmoid(x){ return 1/(1+Math.exp(-x)); }
+
+  forward(x){ // x: array length sizes[0]; returns {activations, zs}
+    const activations = [x];
+    const zs = [];
+    let a = x;
+    for (let l=0; l<this.W.length; l++){
+      const W=this.W[l], b=this.b[l];
+      const z = new Array(W.length);
+      for (let i=0;i<W.length;i++){
+        let s = b[i];
+        for (let j=0;j<a.length;j++) s += W[i][j]*a[j];
+        z[i]=s;
+      }
+      const isLast = l===this.W.length-1;
+      a = isLast ? z.map(NN.sigmoid) : z.map(NN.tanh);
+      zs.push(z); activations.push(a);
+    }
+    return {activations, zs};
+  }
+
+  // full-batch gradient descent, binary cross-entropy
+  trainStep(data, lr){
+    const nW = this.W.map(m=>m.map(r=>r.map(()=>0)));
+    const nb = this.b.map(v=>v.map(()=>0));
+    let totalLoss = 0, correct = 0;
+    for (const {x,label} of data){
+      const {activations} = this.forward(x);
+      const yhat = activations[activations.length-1][0];
+      const eps = 1e-7;
+      totalLoss += -(label*Math.log(yhat+eps) + (1-label)*Math.log(1-yhat+eps));
+      correct += ((yhat>=0.5?1:0) === label) ? 1 : 0;
+
+      // backward
+      let dz = [yhat - label]; // dL/dz for sigmoid+BCE output layer
+      for (let l=this.W.length-1; l>=0; l--){
+        const aPrev = activations[l];
+        const W = this.W[l];
+        // accumulate grads
+        for (let i=0;i<W.length;i++){
+          nb[l][i] += dz[i];
+          for (let j=0;j<aPrev.length;j++) nW[l][i][j] += dz[i]*aPrev[j];
+        }
+        if (l>0){
+          const da = new Array(aPrev.length).fill(0);
+          for (let i=0;i<W.length;i++) for (let j=0;j<aPrev.length;j++) da[j] += W[i][j]*dz[i];
+          const aCur = activations[l]; // = tanh output of layer l-1->l
+          dz = da.map((d,j)=> d*(1-aCur[j]*aCur[j])); // tanh derivative
+        }
+      }
+    }
+    const n = data.length;
+    for (let l=0;l<this.W.length;l++){
+      for (let i=0;i<this.W[l].length;i++){
+        this.b[l][i] -= lr*nb[l][i]/n;
+        for (let j=0;j<this.W[l][i].length;j++) this.W[l][i][j] -= lr*nW[l][i][j]/n;
+      }
+    }
+    return { loss: totalLoss/n, acc: correct/n };
+  }
+
+  paramCount(){
+    let c=0; for (const W of this.W) for (const row of W) c+=row.length;
+    for (const b of this.b) c+=b.length;
+    return c;
+  }
+}
+
+// ---------- app state ----------
+let dataset = makeDataset('xor');
+let hiddenLayers = 2, neuronsPerLayer = 5;
+let net = buildNet();
+let lr = 0.30, stepsPerFrame = 1, playing = true, epoch = 0;
+let lossHistory = [];
+
+function buildNet(){
+  const sizes = [2, ...Array(hiddenLayers).fill(neuronsPerLayer), 1];
+  return new NN(sizes);
+}
+
+function resetAll(){
+  net = buildNet();
+  epoch = 0; lossHistory = [];
+  updateStats(null);
+  drawNetwork();
+  drawBoundary();
+  drawLoss();
+}
+
+// ---------- rendering ----------
+const boundaryCv = document.getElementById('boundary');
+const networkCv = document.getElementById('network');
+const lossCv = document.getElementById('loss');
+const bctx = boundaryCv.getContext('2d');
+const nctx = networkCv.getContext('2d');
+const lctx = lossCv.getContext('2d');
+
+function fitCanvas(cv){
+  const rect = cv.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const cssH = cv.dataset.cssHeight ? parseInt(cv.dataset.cssHeight) : rect.height;
+  cv.width = Math.round(rect.width*dpr);
+  cv.height = Math.round(cssH*dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return { w: rect.width, h: cssH };
+}
+
+const CLASS0 = '#C1573B', CLASS1 = '#4FBE7A'; // coral vs cyan, matches shared tokens
+
+function lerpColor(hexA, hexB, t){
+  const a = parseInt(hexA.slice(1),16), b = parseInt(hexB.slice(1),16);
+  const ar=(a>>16)&255, ag=(a>>8)&255, ab=a&255;
+  const br=(b>>16)&255, bg=(b>>8)&255, bb=b&255;
+  const r=Math.round(ar+(br-ar)*t), g=Math.round(ag+(bg-ag)*t), bl=Math.round(ab+(bb-ab)*t);
+  return `rgb(${r},${g},${bl})`;
+}
+
+function drawBoundary(){
+  const {w,h} = fitCanvas(boundaryCv);
+  bctx.clearRect(0,0,w,h);
+  const pad = 20;
+  const toPx = (x,y)=>[ pad + (x+1.3)/2.6*(w-2*pad), pad + (1.3-y)/2.6*(h-2*pad) ];
+
+  // decision field
+  const grid = 42;
+  const cellW = (w-2*pad)/grid, cellH = (h-2*pad)/grid;
+  for (let gx=0; gx<grid; gx++){
+    for (let gy=0; gy<grid; gy++){
+      const x = -1.3 + (gx+0.5)/grid*2.6;
+      const y = 1.3 - (gy+0.5)/grid*2.6;
+      const {activations} = net.forward([x,y]);
+      const p = activations[activations.length-1][0];
+      bctx.fillStyle = lerpColor(CLASS0, CLASS1, p);
+      bctx.globalAlpha = 0.35;
+      bctx.fillRect(pad+gx*cellW, pad+gy*cellH, cellW+1, cellH+1);
+    }
+  }
+  bctx.globalAlpha = 1;
+
+  // points
+  for (const p of dataset){
+    const [px,py] = toPx(p.x,p.y);
+    bctx.beginPath();
+    bctx.arc(px,py,4,0,Math.PI*2);
+    bctx.fillStyle = p.label ? CLASS1 : CLASS0;
+    bctx.strokeStyle = '#070F0B';
+    bctx.lineWidth = 1;
+    bctx.fill(); bctx.stroke();
+  }
+}
+
+function drawNetwork(){
+  const {w,h} = fitCanvas(networkCv);
+  nctx.clearRect(0,0,w,h);
+  const sizes = net.sizes;
+  const layerX = sizes.map((_,l)=> 40 + l*(w-80)/(sizes.length-1));
+  const nodePos = sizes.map((n,l)=>{
+    const arr=[];
+    for (let i=0;i<n;i++) arr.push({ x: layerX[l], y: h/2 + (i-(n-1)/2)*Math.min(34, (h-40)/n) });
+    return arr;
+  });
+
+  // edges
+  for (let l=0;l<net.W.length;l++){
+    const W = net.W[l];
+    for (let i=0;i<W.length;i++){
+      for (let j=0;j<W[i].length;j++){
+        const wgt = W[i][j];
+        const a = nodePos[l][j], b = nodePos[l+1][i];
+        nctx.beginPath();
+        nctx.moveTo(a.x,a.y); nctx.lineTo(b.x,b.y);
+        const mag = Math.min(1, Math.abs(wgt)/2.5);
+        nctx.strokeStyle = wgt>=0 ? `rgba(84,214,220,${0.15+mag*0.75})` : `rgba(255,110,92,${0.15+mag*0.75})`;
+        nctx.lineWidth = 0.5 + mag*2.2;
+        nctx.stroke();
+      }
+    }
+  }
+  // nodes
+  for (let l=0;l<nodePos.length;l++){
+    for (const p of nodePos[l]){
+      nctx.beginPath();
+      nctx.arc(p.x,p.y,7,0,Math.PI*2);
+      nctx.fillStyle = '#0F211A';
+      nctx.strokeStyle = l===0 ? '#E8B94A' : (l===nodePos.length-1 ? '#E8B94A' : '#4FBE7A');
+      nctx.lineWidth = 1.6;
+      nctx.fill(); nctx.stroke();
+    }
+  }
+}
+
+function drawLoss(){
+  const {w,h} = fitCanvas(lossCv);
+  lctx.clearRect(0,0,w,h);
+  if (lossHistory.length<2) return;
+  const pad = 24;
+  const maxLoss = Math.max(0.05, ...lossHistory.slice(-300));
+  const recent = lossHistory.slice(-300);
+  lctx.strokeStyle = '#2C5A43'; lctx.lineWidth=1;
+  for (let g=0; g<=4; g++){
+    const y = pad + (h-2*pad)*g/4;
+    lctx.beginPath(); lctx.moveTo(pad,y); lctx.lineTo(w-pad,y); lctx.stroke();
+  }
+  lctx.beginPath();
+  recent.forEach((v,i)=>{
+    const x = pad + (w-2*pad)*i/(recent.length-1);
+    const y = pad + (h-2*pad)*(1 - v/maxLoss);
+    if (i===0) lctx.moveTo(x,y); else lctx.lineTo(x,y);
+  });
+  lctx.strokeStyle = '#4FBE7A'; lctx.lineWidth=1.8; lctx.stroke();
+}
+
+function updateStats(res){
+  document.getElementById('statEpoch').textContent = epoch;
+  document.getElementById('statLoss').textContent = res ? res.loss.toFixed(4) : '–';
+  document.getElementById('statAcc').textContent = res ? (res.acc*100).toFixed(1)+'%' : '–';
+  document.getElementById('statParams').textContent = net.paramCount();
+}
+
+// ---------- controls wiring ----------
+document.getElementById('dataset').addEventListener('change', e=>{
+  dataset = makeDataset(e.target.value);
+  resetAll();
+});
+function stepper(id, delta, min, max, valId, cb){
+  document.getElementById(id).addEventListener('click', ()=>{
+    const el = document.getElementById(valId);
+    let v = parseInt(el.textContent) + delta;
+    v = Math.max(min, Math.min(max, v));
+    el.textContent = v;
+    cb(v);
+    resetAll();
+  });
+}
+stepper('layersMinus', -1, 1, 4, 'layersVal', v=>hiddenLayers=v);
+stepper('layersPlus', 1, 1, 4, 'layersVal', v=>hiddenLayers=v);
+stepper('neuronsMinus', -1, 2, 10, 'neuronsVal', v=>neuronsPerLayer=v);
+stepper('neuronsPlus', 1, 2, 10, 'neuronsVal', v=>neuronsPerLayer=v);
+
+document.getElementById('lr').addEventListener('input', e=>{
+  lr = parseInt(e.target.value)/100;
+  document.getElementById('lrVal').textContent = lr.toFixed(2);
+});
+document.getElementById('speed').addEventListener('input', e=>{
+  stepsPerFrame = parseInt(e.target.value);
+  document.getElementById('speedVal').textContent = stepsPerFrame;
+});
+document.getElementById('stepBtn').addEventListener('click', ()=>{ doStep(); });
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+document.getElementById('playBtn').addEventListener('click', (e)=>{
+  playing = !playing;
+  e.target.textContent = playing ? 'Pause' : 'Play';
+  e.target.classList.toggle('active', playing);
+});
+
+function doStep(){
+  const res = net.trainStep(dataset, lr);
+  epoch++;
+  lossHistory.push(res.loss);
+  updateStats(res);
+  return res;
+}
+
+// ---------- main loop ----------
+let frameCount = 0;
+function loop(){
+  if (playing){
+    for (let i=0;i<stepsPerFrame;i++) doStep();
+    drawNetwork();
+    if (frameCount % 3 === 0) drawBoundary(); // throttled — grid eval is the expensive part
+    drawLoss();
+  }
+  frameCount++;
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', ()=>{ drawBoundary(); drawNetwork(); drawLoss(); });
+resetAll();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
